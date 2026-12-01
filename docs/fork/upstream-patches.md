@@ -113,3 +113,4 @@ upstream merges can be reviewed quickly. New files added by the fork are not lis
 | `.github/workflows/laravel.yml` | Licence header check step after Pint | Replaces the removed Pint rule | Release setup | No |
 | `.github/workflows/sso-e2e.yml` | Frees runner disk space before building; cancels superseded runs | The Gotenberg pull ran out of disk on GitHub's runner | Release setup | Could offer |
 | `backend/resources/views/filament/sidebar-footer.blade.php` | "About" link above the user box, to the fork's About page (`App\Filament\Pages\About`) | Name, version, licence and attribution in the admin area | Branding | No |
+| `backend/composer.lock`, `backend/public/{css,js}/filament/**` | Filament 5.12.0 → 5.12.3 (published assets refreshed by `filament:upgrade`) | Security advisories GHSA-qvqf-qc49-v7f8, GHSA-qv43-q4qj-j3gv, GHSA-fr8x-76r5-v8vj (fixed in 5.12.1) | Security | Superseded by upstream when it updates |
