@@ -1358,5 +1358,22 @@
     "Wir haben einen Code an :email gesendet. Bitte hier eingeben:": "Wir haben einen Code an :email gesendet. Bitte hier eingeben:",
     "Echter Notfall": "Echter Notfall",
     "Echter Notfall? Die Übung wird beendet und eine Notfall-Anwesenheitskontrolle mit allen aktuell angemeldeten Personen gestartet. Bereits erfasste Personen bleiben erfasst.": "Echter Notfall? Die Übung wird beendet und eine Notfall-Anwesenheitskontrolle mit allen aktuell angemeldeten Personen gestartet. Bereits erfasste Personen bleiben erfasst.",
-    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält."
+    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.",
+    "Schüler und Personal": "Schüler und Personal",
+    "Schüler und Personal bei Anwesenheitskontrollen": "Schüler und Personal bei Anwesenheitskontrollen",
+    "Schüler kommen aus dem Schulverwaltungssystem, Personal aus dem Personalsystem. Wird in der Serverkonfiguration eingeschaltet; welche Campus und Standorte zu einem Standort gehören, steht in den Standorteinstellungen (docs/fork/sis-workforce-roll-call.md).": "Schüler kommen aus dem Schulverwaltungssystem, Personal aus dem Personalsystem. Wird in der Serverkonfiguration eingeschaltet; welche Campus und Standorte zu einem Standort gehören, steht in den Standorteinstellungen (docs/fork/sis-workforce-roll-call.md).",
+    "Zeitfenster für den Abgleich der Anwesenheit": "Zeitfenster für den Abgleich der Anwesenheit",
+    "Während dieser Zeiten wird die Anwesenheit der Schüler alle 15 Minuten aus dem Schulverwaltungssystem übernommen, z. B. 08:45-09:45, 13:15-14:15 (Ortszeit des Standorts). „off“: nie. Pro Standort änderbar.": "Während dieser Zeiten wird die Anwesenheit der Schüler alle 15 Minuten aus dem Schulverwaltungssystem übernommen, z. B. 08:45-09:45, 13:15-14:15 (Ortszeit des Standorts). „off“: nie. Pro Standort änderbar.",
+    "Schulzeiten für den Abgleich des Personals": "Schulzeiten für den Abgleich des Personals",
+    "Während dieser Zeiten werden Dienstpläne und Anmeldungen von Vertretungskräften alle 15 Minuten übernommen, z. B. 07:00-17:00. „off“: nie. Pro Standort änderbar.": "Während dieser Zeiten werden Dienstpläne und Anmeldungen von Vertretungskräften alle 15 Minuten übernommen, z. B. 07:00-17:00. „off“: nie. Pro Standort änderbar.",
+    "Campus-Codes im Schulverwaltungssystem": "Campus-Codes im Schulverwaltungssystem",
+    "Schüler dieser Campus erscheinen bei Anwesenheitskontrollen dieses Standorts, z. B. NORTH. Mehrere durch Komma getrennt. Leer: keine Schüler.": "Schüler dieser Campus erscheinen bei Anwesenheitskontrollen dieses Standorts, z. B. NORTH. Mehrere durch Komma getrennt. Leer: keine Schüler.",
+    "Standort-IDs im Personalsystem": "Standort-IDs im Personalsystem",
+    "Personal mit Dienst an diesen Standorten erscheint bei Anwesenheitskontrollen dieses Standorts, z. B. 12, 14. Leer: kein Personal.": "Personal mit Dienst an diesen Standorten erscheint bei Anwesenheitskontrollen dieses Standorts, z. B. 12, 14. Leer: kein Personal.",
+    "Ausgeschaltet (PEOPLE_SOURCES_ENABLED).": "Ausgeschaltet (PEOPLE_SOURCES_ENABLED).",
+    "Schüler: :driver": "Schüler: :driver",
+    "Personal: :driver": "Personal: :driver",
+    "keine Quelle": "keine Quelle",
+    ":part: :status, :time": ":part: :status, :time",
+    "fehlgeschlagen (:code)": "fehlgeschlagen (:code)"
 }

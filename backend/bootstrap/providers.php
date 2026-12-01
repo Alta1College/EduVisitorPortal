@@ -12,6 +12,7 @@ use App\Badges\BadgesServiceProvider;
 use App\Credentials\CredentialsServiceProvider;
 use App\Emergency\EmergencyServiceProvider;
 use App\Messaging\MessagingServiceProvider;
+use App\People\PeopleServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Providers\FortifyServiceProvider;
@@ -31,6 +32,7 @@ return [
     MessagingServiceProvider::class,
     BadgesServiceProvider::class,
     EmergencyServiceProvider::class,
+    PeopleServiceProvider::class,
     CredentialsServiceProvider::class,
     TeamsServiceProvider::class,
     VisitLogServiceProvider::class,

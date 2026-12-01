@@ -1358,5 +1358,22 @@
     "Wir haben einen Code an :email gesendet. Bitte hier eingeben:": "We’ve sent a code to :email. Please enter it here:",
     "Echter Notfall": "Real emergency",
     "Echter Notfall? Die Übung wird beendet und eine Notfall-Anwesenheitskontrolle mit allen aktuell angemeldeten Personen gestartet. Bereits erfasste Personen bleiben erfasst.": "Real emergency? The drill ends and an emergency roll call starts with everyone signed in now. People already marked keep their marks.",
-    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "For this site: empty uses the organisation's addresses; enter “none” so this site gets no report."
+    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "For this site: empty uses the organisation's addresses; enter “none” so this site gets no report.",
+    "Schüler und Personal": "Students and staff",
+    "Schüler und Personal bei Anwesenheitskontrollen": "Students and staff in roll calls",
+    "Schüler kommen aus dem Schulverwaltungssystem, Personal aus dem Personalsystem. Wird in der Serverkonfiguration eingeschaltet; welche Campus und Standorte zu einem Standort gehören, steht in den Standorteinstellungen (docs/fork/sis-workforce-roll-call.md).": "Students come from the student information system, staff from the workforce system. Switched on in the server configuration; which campuses and locations belong to a site is set in the site settings (docs/fork/sis-workforce-roll-call.md).",
+    "Zeitfenster für den Abgleich der Anwesenheit": "Attendance sync windows",
+    "Während dieser Zeiten wird die Anwesenheit der Schüler alle 15 Minuten aus dem Schulverwaltungssystem übernommen, z. B. 08:45-09:45, 13:15-14:15 (Ortszeit des Standorts). „off“: nie. Pro Standort änderbar.": "During these times student attendance is copied from the student information system every 15 minutes, e.g. 08:45-09:45, 13:15-14:15 (the site's local time). \"off\": never. Can be changed per site.",
+    "Schulzeiten für den Abgleich des Personals": "School hours for the staff sync",
+    "Während dieser Zeiten werden Dienstpläne und Anmeldungen von Vertretungskräften alle 15 Minuten übernommen, z. B. 07:00-17:00. „off“: nie. Pro Standort änderbar.": "During these times rosters and relief staff clock-ins are copied every 15 minutes, e.g. 07:00-17:00. \"off\": never. Can be changed per site.",
+    "Campus-Codes im Schulverwaltungssystem": "Campus codes in the student information system",
+    "Schüler dieser Campus erscheinen bei Anwesenheitskontrollen dieses Standorts, z. B. NORTH. Mehrere durch Komma getrennt. Leer: keine Schüler.": "Students of these campuses appear in this site's roll calls, e.g. NORTH. Separate several with commas. Empty: no students.",
+    "Standort-IDs im Personalsystem": "Location IDs in the workforce system",
+    "Personal mit Dienst an diesen Standorten erscheint bei Anwesenheitskontrollen dieses Standorts, z. B. 12, 14. Leer: kein Personal.": "Staff rostered at these locations appear in this site's roll calls, e.g. 12, 14. Empty: no staff.",
+    "Ausgeschaltet (PEOPLE_SOURCES_ENABLED).": "Switched off (PEOPLE_SOURCES_ENABLED).",
+    "Schüler: :driver": "Students: :driver",
+    "Personal: :driver": "Staff: :driver",
+    "keine Quelle": "no source",
+    ":part: :status, :time": ":part: :status, :time",
+    "fehlgeschlagen (:code)": "failed (:code)"
 }

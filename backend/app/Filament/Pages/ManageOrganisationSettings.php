@@ -9,6 +9,7 @@
 namespace App\Filament\Pages;
 
 use App\Emergency\Broadcast\EmergencyBroadcast;
+use App\People\PeopleSources;
 use App\Settings\Filament\SettingFields;
 use App\Settings\SettingDefinition;
 use App\Settings\SettingsRegistry;
@@ -93,6 +94,14 @@ class ManageOrganisationSettings extends Page
                             ->listWithLineBreaks()
                             ->helperText(__('Bei einem Notfall (und auf Wunsch bei Übungen) erhalten alle angemeldeten Besucher eine SMS und/oder E-Mail. Wird in der Serverkonfiguration eingestellt (docs/fork/emergency-broadcast.md).')),
                         ...$this->fields(SettingsRegistry::GROUP_EMERGENCY),
+                    ]),
+                    Tab::make(__('Schüler und Personal'))->schema([
+                        TextEntry::make('people_sources')
+                            ->label(__('Schüler und Personal bei Anwesenheitskontrollen'))
+                            ->state(fn (): array => app(PeopleSources::class)->statusLines())
+                            ->listWithLineBreaks()
+                            ->helperText(__('Schüler kommen aus dem Schulverwaltungssystem, Personal aus dem Personalsystem. Wird in der Serverkonfiguration eingeschaltet; welche Campus und Standorte zu einem Standort gehören, steht in den Standorteinstellungen (docs/fork/sis-workforce-roll-call.md).')),
+                        ...$this->fields(SettingsRegistry::GROUP_PEOPLE),
                     ]),
                     Tab::make(__('Berichte'))->schema([
                         Section::make()

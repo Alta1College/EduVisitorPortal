@@ -58,6 +58,7 @@ Read before starting work:
 | Public commands and controllers | `app/PublicVisit/`, `routes/public.php` |
 | Kiosks | `app/Kiosk/` |
 | Host directory providers | `app/HostDirectory/` |
+| Students and staff from school systems | `app/People/` |
 | Public views | `resources/views/public/` |
 
 Fork migrations are additive and named `YYYY_MM_DD_HHMMSS_fork_<description>.php`.

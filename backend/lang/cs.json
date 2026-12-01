@@ -1358,5 +1358,22 @@
     "Wir haben einen Code an :email gesendet. Bitte hier eingeben:": "Poslali jsme kód na :email. Zadejte ho prosím zde:",
     "Echter Notfall": "Skutečná mimořádná událost",
     "Echter Notfall? Die Übung wird beendet und eine Notfall-Anwesenheitskontrolle mit allen aktuell angemeldeten Personen gestartet. Bereits erfasste Personen bleiben erfasst.": "Skutečná mimořádná událost? Cvičení skončí a spustí se nouzová kontrola přítomnosti se všemi aktuálně přihlášenými osobami. Již označené osoby zůstanou označené.",
-    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "Pro toto místo: prázdné pole převezme adresy organizace; zadejte „none“, aby toto místo nedostávalo žádnou zprávu."
+    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "Pro toto místo: prázdné pole převezme adresy organizace; zadejte „none“, aby toto místo nedostávalo žádnou zprávu.",
+    "Schüler und Personal": "Žáci a zaměstnanci",
+    "Schüler und Personal bei Anwesenheitskontrollen": "Žáci a zaměstnanci při kontrole přítomnosti",
+    "Schüler kommen aus dem Schulverwaltungssystem, Personal aus dem Personalsystem. Wird in der Serverkonfiguration eingeschaltet; welche Campus und Standorte zu einem Standort gehören, steht in den Standorteinstellungen (docs/fork/sis-workforce-roll-call.md).": "Žáci pocházejí ze školního informačního systému, zaměstnanci z personálního systému. Zapíná se v konfiguraci serveru; které kampusy a pracoviště patří k místu, se nastavuje v nastavení místa (docs/fork/sis-workforce-roll-call.md).",
+    "Zeitfenster für den Abgleich der Anwesenheit": "Časová okna pro synchronizaci docházky",
+    "Während dieser Zeiten wird die Anwesenheit der Schüler alle 15 Minuten aus dem Schulverwaltungssystem übernommen, z. B. 08:45-09:45, 13:15-14:15 (Ortszeit des Standorts). „off“: nie. Pro Standort änderbar.": "V těchto časech se docházka žáků každých 15 minut přebírá ze školního informačního systému, např. 08:45-09:45, 13:15-14:15 (místní čas místa). „off“: nikdy. Lze změnit pro každé místo.",
+    "Schulzeiten für den Abgleich des Personals": "Školní doba pro synchronizaci zaměstnanců",
+    "Während dieser Zeiten werden Dienstpläne und Anmeldungen von Vertretungskräften alle 15 Minuten übernommen, z. B. 07:00-17:00. „off“: nie. Pro Standort änderbar.": "V těchto časech se každých 15 minut přebírají rozpisy služeb a příchody zastupujících pracovníků, např. 07:00-17:00. „off“: nikdy. Lze změnit pro každé místo.",
+    "Campus-Codes im Schulverwaltungssystem": "Kódy kampusů ve školním informačním systému",
+    "Schüler dieser Campus erscheinen bei Anwesenheitskontrollen dieses Standorts, z. B. NORTH. Mehrere durch Komma getrennt. Leer: keine Schüler.": "Žáci těchto kampusů se objeví při kontrolách přítomnosti tohoto místa, např. NORTH. Více kódů oddělte čárkou. Prázdné: žádní žáci.",
+    "Standort-IDs im Personalsystem": "ID pracovišť v personálním systému",
+    "Personal mit Dienst an diesen Standorten erscheint bei Anwesenheitskontrollen dieses Standorts, z. B. 12, 14. Leer: kein Personal.": "Zaměstnanci se službou na těchto pracovištích se objeví při kontrolách přítomnosti tohoto místa, např. 12, 14. Prázdné: žádní zaměstnanci.",
+    "Ausgeschaltet (PEOPLE_SOURCES_ENABLED).": "Vypnuto (PEOPLE_SOURCES_ENABLED).",
+    "Schüler: :driver": "Žáci: :driver",
+    "Personal: :driver": "Zaměstnanci: :driver",
+    "keine Quelle": "žádný zdroj",
+    ":part: :status, :time": ":part: :status, :time",
+    "fehlgeschlagen (:code)": "selhalo (:code)"
 }
