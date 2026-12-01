@@ -54,8 +54,10 @@ class PeopleServiceProvider extends ServiceProvider
         if ($groups !== []) {
             $mapping = (array) config('sso.oidc.role_mapping', []);
 
+            // A group that already has a role keeps it: overwriting it would take that role
+            // (e.g. admin) away from its members at their next sign-in.
             foreach ($groups as $group) {
-                $mapping[$group] = ForkPermissions::ROLL_CALL_MARKER_ROLE;
+                $mapping[$group] ??= ForkPermissions::ROLL_CALL_MARKER_ROLE;
             }
 
             config(['sso.oidc.role_mapping' => $mapping]);

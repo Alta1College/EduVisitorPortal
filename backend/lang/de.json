@@ -1404,5 +1404,8 @@
     "An Ihren Standorten läuft gerade keine Anwesenheitskontrolle.": "An Ihren Standorten läuft gerade keine Anwesenheitskontrolle.",
     "Gruppenansicht für Lehrkräfte": "Gruppenansicht für Lehrkräfte",
     "Auf der Liste": "Auf der Liste",
-    "Besuchende": "Besuchende"
+    "Besuchende": "Besuchende",
+    "Besuchende auf der Liste": "Besuchende auf der Liste",
+    "Besuchende auf der Liste: :count": "Besuchende auf der Liste: :count",
+    "Schüler und Personal konnten nicht geladen werden. Diese Liste enthält nur Besuchende: Schüler und Personal bitte anders erfassen.": "Schüler und Personal konnten nicht geladen werden. Diese Liste enthält nur Besuchende: Schüler und Personal bitte anders erfassen."
 }

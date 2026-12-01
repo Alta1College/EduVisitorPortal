@@ -9,7 +9,7 @@
     </p>
 
     <div class="tiles">
-        <div class="tile"><div class="value">{{ array_sum($data['counts']) }}</div><div class="label">{{ __('Personen auf der Liste') }}</div></div>
+        <div class="tile"><div class="value">{{ array_sum($data['counts']) }}</div><div class="label">{{ $data['people'] !== [] ? __('Besuchende auf der Liste') : __('Personen auf der Liste') }}</div></div>
         <div class="tile"><div class="value">{{ $data['counts']['accounted'] ?? 0 }}</div><div class="label">{{ $statuses['accounted'] }}</div></div>
         <div class="tile"><div class="value">{{ $data['counts']['left_site'] ?? 0 }}</div><div class="label">{{ $statuses['left_site'] }}</div></div>
         <div class="tile"><div class="value @if (($data['counts']['unaccounted'] ?? 0) > 0) bad @endif">{{ $data['counts']['unaccounted'] ?? 0 }}</div><div class="label">{{ $statuses['unaccounted'] }}</div></div>

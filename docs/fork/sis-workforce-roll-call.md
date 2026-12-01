@@ -161,6 +161,10 @@ As now, the snapshot copies what wardens need (name, group, year level), so late
 departures never remove anyone from a running roll call. The roll call shows
 "Student attendance as of 09:10" and "Staff roster as of 09:00".
 
+If the snapshot fails (for example the people tables are unavailable), the roll call still
+starts with the visitors. The board and group pages say that students and staff could not be
+loaded, the error is reported, and the audit entry records `people_failed`.
+
 ## Mapping
 
 | Source value | Portal setting | Example |
@@ -246,7 +250,8 @@ Access:
   still need `Run:RollCall`.
 - The permission comes with the role **`roll_call_marker`**. It can be given by hand, or at Entra
   sign-in to members of the Entra groups in `ROLL_CALL_MARKER_GROUP_IDS`, through the existing
-  OIDC role mapping (`OIDC_SYNC_ROLES=true`, `OIDC_SYNC_ROLES_ON_LOGIN=true`). The Entra app
+  OIDC role mapping (`OIDC_SYNC_ROLES=true`, `OIDC_SYNC_ROLES_ON_LOGIN=true`). A group that
+  already has a role in that mapping keeps it. The Entra app
   registration must send group IDs in the token (`groups` claim); for users in many groups, limit
   the claim to groups assigned to the application. Removing someone from the group does not take
   the role away unless `OIDC_SYNC_ROLES_REMOVE_UNMAPPED=true`, which only suits deployments where

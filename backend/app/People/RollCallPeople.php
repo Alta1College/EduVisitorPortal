@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * - Staff with a roster shift at the site that covers now, and relief staff clocked in at the
  *   site who have not clocked out.
  */
-final class RollCallPeople
+class RollCallPeople
 {
     /**
      * @return array{entries: list<array<string, mixed>>, students_as_of: ?Carbon, staff_as_of: ?Carbon, attendance_marked: ?bool}

@@ -63,7 +63,7 @@ class RollCallController extends Controller
 
     public function group(Request $request, RollCall $rollCall, string $group, RollCallAccess $access): View
     {
-        return $this->groupPage($request, $rollCall, $access, RollCallGroupPage::GROUP, $group);
+        return $this->groupPage($request, $rollCall, $access, RollCallGroupPage::GROUP, RollCallGroupPage::codeFromRouteKey($group));
     }
 
     public function staff(Request $request, RollCall $rollCall, RollCallAccess $access): View
@@ -76,16 +76,19 @@ class RollCallController extends Controller
     /**
      * Paper copy (power or network failure, handing to emergency services). Leads print
      * everything: visitors, one page per group, and the staff. Markers print their group
-     * (?group=CODE), wardens the staff (?part=staff).
+     * (?group=RollCallGroupPage::routeKey()), wardens the staff (?part=staff).
      */
     public function print(Request $request, RollCall $rollCall, RollCallAccess $access): View
     {
         $user = $this->user($request);
-        $group = $request->query('group');
+        $groupKey = $request->query('group');
+        $byGroup = is_string($groupKey);
+        $code = null;
         $staffOnly = $request->query('part') === 'staff';
 
-        if (is_string($group)) {
-            abort_unless(preg_match('/^[A-Za-z0-9_.\-]{1,64}$/', $group) === 1 && $access->canOpen($user, $rollCall), 403);
+        if ($byGroup) {
+            abort_unless($access->canOpen($user, $rollCall), 403);
+            $code = RollCallGroupPage::codeFromRouteKey($groupKey);
         } elseif ($staffOnly) {
             abort_unless($access->canMarkStaff($user, $rollCall), 403);
         } else {
@@ -94,22 +97,23 @@ class RollCallController extends Controller
 
         $rollCall->load('site');
         $entries = $rollCall->entries()
-            ->when(is_string($group), fn ($q) => $q->where('person_type', RollCallEntry::TYPE_STUDENT)
-                ->when($group === RollCallGroupPage::NO_GROUP, fn ($g) => $g->whereNull('group_code'), fn ($g) => $g->where('group_code', $group)))
+            ->when($byGroup, fn ($q) => $q->where('person_type', RollCallEntry::TYPE_STUDENT)
+                ->when($code === null, fn ($g) => $g->whereNull('group_code'), fn ($g) => $g->where('group_code', $code)))
             ->when($staffOnly, fn ($q) => $q->where('person_type', RollCallEntry::TYPE_STAFF))
             ->orderByRaw("CASE status WHEN 'unaccounted' THEN 0 WHEN 'accounted' THEN 1 ELSE 2 END")
             ->orderBy('first_name')->orderBy('last_name')->get();
 
         $students = $entries->where('person_type', RollCallEntry::TYPE_STUDENT)
-            ->groupBy(fn (RollCallEntry $entry): string => (string) ($entry->group_name ?? $entry->group_code ?? ''))
-            ->sortKeysUsing('strnatcasecmp');
+            // By code, as on the screens (two groups may share a name); in name order.
+            ->groupBy(fn (RollCallEntry $entry): string => (string) ($entry->group_code ?? ''))
+            ->sortBy(fn ($group): string => (string) ($group->first()->group_name ?? $group->first()->group_code ?? ''), SORT_NATURAL | SORT_FLAG_CASE);
 
         return view('emergency.roll-call-print', [
             'rollCall' => $rollCall,
             'entries' => $entries->where('person_type', RollCallEntry::TYPE_VISITOR),
             'studentGroups' => $students,
             'staff' => $entries->where('person_type', RollCallEntry::TYPE_STAFF),
-            'showVisitors' => ! is_string($group) && ! $staffOnly,
+            'showVisitors' => ! $byGroup && ! $staffOnly,
             'timezone' => $rollCall->site->timezone ?: (string) config('app.timezone'),
             'statusLabels' => RollCallEntry::statusLabels(),
             'kinds' => RollCall::kinds(),

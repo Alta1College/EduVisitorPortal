@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $students_as_of
  * @property Carbon|null $staff_as_of
  * @property bool|null $attendance_marked
+ * @property bool $people_failed
  * @property int|null $ended_by_user_id
  */
 class RollCall extends Model
@@ -47,6 +48,7 @@ class RollCall extends Model
         'students_as_of' => 'datetime',
         'staff_as_of' => 'datetime',
         'attendance_marked' => 'boolean',
+        'people_failed' => 'boolean',
     ];
 
     public function site(): BelongsTo

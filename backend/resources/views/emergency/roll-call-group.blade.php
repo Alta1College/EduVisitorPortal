@@ -9,7 +9,7 @@
 
     <div class="flex flex-wrap gap-2">
         <a href="{{ route('reception.roll-calls.groups', $rollCall) }}" class="btn btn-sm btn-ghost">← {{ __('Alle Gruppen') }}</a>
-        <a href="{{ route('reception.roll-calls.print', ['rollCall' => $rollCall, ...($mode === 'staff' ? ['part' => 'staff'] : ['group' => $group])]) }}" target="_blank" class="btn btn-sm btn-outline">{{ __('Drucken') }}</a>
+        <a href="{{ route('reception.roll-calls.print', ['rollCall' => $rollCall, ...($mode === 'staff' ? ['part' => 'staff'] : ['group' => \App\Emergency\Livewire\RollCallGroupPage::routeKey($group)])]) }}" target="_blank" class="btn btn-sm btn-outline">{{ __('Drucken') }}</a>
         <input type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Name suchen') }}" class="input input-bordered input-sm min-w-0 flex-1">
     </div>
 

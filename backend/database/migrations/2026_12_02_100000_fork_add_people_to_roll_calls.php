@@ -37,6 +37,8 @@ return new class extends Migration
             $table->timestamp('staff_as_of')->nullable()->after('students_as_of');
             // null: no students; false: no attendance marked yet today, so everyone enrolled is listed.
             $table->boolean('attendance_marked')->nullable()->after('staff_as_of');
+            // The student and staff snapshot failed; the roll call started with visitors only.
+            $table->boolean('people_failed')->default(false)->after('attendance_marked');
         });
     }
 
@@ -49,7 +51,7 @@ return new class extends Migration
         });
 
         Schema::table('roll_calls', function (Blueprint $table): void {
-            $table->dropColumn(['students_as_of', 'staff_as_of', 'attendance_marked']);
+            $table->dropColumn(['students_as_of', 'staff_as_of', 'attendance_marked', 'people_failed']);
         });
     }
 };

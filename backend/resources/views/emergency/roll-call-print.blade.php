@@ -56,9 +56,9 @@
     @endif
 
     {{-- Fork: one page per group, then the staff (docs/fork/sis-workforce-roll-call.md). --}}
-    @foreach ($studentGroups as $groupName => $groupEntries)
+    @foreach ($studentGroups as $groupEntries)
         <section class="{{ $loop->first && ! ($showVisitors && $entries->isNotEmpty()) ? '' : 'page' }}" data-test="print-group">
-            <h2>{{ $groupName !== '' ? $groupName : __('Ohne Gruppe') }} ({{ $groupEntries->count() }})</h2>
+            <h2>{{ ($groupEntries->first()->group_name ?? $groupEntries->first()->group_code) ?: __('Ohne Gruppe') }} ({{ $groupEntries->count() }})</h2>
             @if ($rollCall->attendance_marked === false)<p class="meta">{{ __('Heute noch keine Anwesenheit erfasst: alle eingeschriebenen Schüler sind aufgeführt.') }}</p>@endif
             <table>
                 <thead><tr><th>{{ __('Name') }}</th><th>{{ __('Jahrgang') }}</th><th>{{ __('Status') }}</th><th>✓</th></tr></thead>

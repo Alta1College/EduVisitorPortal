@@ -164,7 +164,9 @@ class Reports
         $counts = $data['counts'];
 
         $lines = [
-            __('Personen auf der Liste: :count', ['count' => array_sum($counts)]),
+            $data['people'] !== []
+                ? __('Besuchende auf der Liste: :count', ['count' => array_sum($counts)])
+                : __('Personen auf der Liste: :count', ['count' => array_sum($counts)]),
             __('Anwesend: :here · Gelände verlassen: :left · Nicht bestätigt: :missing', [
                 'here' => $counts[RollCallEntry::ACCOUNTED] ?? 0,
                 'left' => $counts[RollCallEntry::LEFT_SITE] ?? 0,

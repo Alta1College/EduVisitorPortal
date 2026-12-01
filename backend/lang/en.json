@@ -1404,5 +1404,8 @@
     "An Ihren Standorten läuft gerade keine Anwesenheitskontrolle.": "No roll call is running at your sites.",
     "Gruppenansicht für Lehrkräfte": "Group pages for teachers",
     "Auf der Liste": "On the list",
-    "Besuchende": "Visitors"
+    "Besuchende": "Visitors",
+    "Besuchende auf der Liste": "Visitors on the list",
+    "Besuchende auf der Liste: :count": "Visitors on the list: :count",
+    "Schüler und Personal konnten nicht geladen werden. Diese Liste enthält nur Besuchende: Schüler und Personal bitte anders erfassen.": "Students and staff could not be loaded. This list has visitors only: account for students and staff another way."
 }

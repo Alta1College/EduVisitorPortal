@@ -22,16 +22,20 @@ use App\People\Models\Person;
 use App\People\Models\PersonGroup;
 use App\People\Models\PersonPresence;
 use App\People\PeopleServiceProvider;
+use App\People\RollCallPeople;
 use App\Reports\ReportData;
 use App\Reports\Reports;
 use App\Settings\SettingsRepository;
 use App\Support\ForkPermissions;
 use App\Support\VisitorPortalPermissions;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -190,7 +194,7 @@ class PeopleRollCallTest extends TestCase
 
         $this->actingAs($this->teacher)->get(route('reception.roll-calls.mine'))->assertRedirect(route('reception.roll-calls.groups', $rollCall));
         $this->actingAs($this->teacher)->get(route('reception.roll-calls.groups', $rollCall))->assertOk();
-        $this->actingAs($this->teacher)->get(route('reception.roll-calls.group', [$rollCall, 'RED']))->assertOk();
+        $this->actingAs($this->teacher)->get(route('reception.roll-calls.group', [$rollCall, RollCallGroupPage::routeKey('RED')]))->assertOk();
         $this->actingAs($this->teacher)->get(route('reception.roll-calls.show', $rollCall))->assertForbidden();
         $this->actingAs($this->teacher)->get(route('reception.roll-calls.staff', $rollCall))->assertForbidden();
         $this->actingAs($this->teacher)->get(route('reception.roll-calls.print', $rollCall))->assertForbidden();
@@ -270,7 +274,7 @@ class PeopleRollCallTest extends TestCase
         $this->actingAs($this->lead)->get(route('reception.roll-calls.print', $rollCall))->assertOk()
             ->assertSee('Blue 7 (2)')->assertSee('Red 8 (2)')->assertSee(__('Personal').' (2)')->assertSee('Ann');
 
-        $this->actingAs($this->teacher)->get(route('reception.roll-calls.print', [$rollCall, 'group' => 'RED']))->assertOk()
+        $this->actingAs($this->teacher)->get(route('reception.roll-calls.print', [$rollCall, 'group' => RollCallGroupPage::routeKey('RED')]))->assertOk()
             ->assertSee('Cal')->assertDontSee('Ann')->assertDontSee('Eve');
     }
 
@@ -284,22 +288,82 @@ class PeopleRollCallTest extends TestCase
         $this->assertSame([], $data['entries'], 'no student or staff names');
         $this->assertSame(1, $data['people'][RollCallEntry::TYPE_STUDENT][RollCallEntry::ACCOUNTED]);
         $this->assertSame(2, array_sum($data['people'][RollCallEntry::TYPE_STAFF]));
+        $this->assertSame(0, array_sum($data['counts']), 'the headline counts are the visitors only');
 
         $html = app(Reports::class)->rollCall($rollCall)->render();
         $this->assertStringNotContainsString('Ann', $html);
         $this->assertStringContainsString(__('Schüler'), $html);
+        $this->assertStringContainsString(e(__('Besuchende auf der Liste')), $html);
     }
 
     public function test_marker_groups_are_added_to_the_sign_in_role_mapping(): void
     {
-        config(['people.marker_group_ids' => ' 11111111-aaaa-4bbb-8ccc-000000000001 ,22222222-aaaa-4bbb-8ccc-000000000002']);
+        config(['people.marker_group_ids' => ' 11111111-aaaa-4bbb-8ccc-000000000001 ,22222222-aaaa-4bbb-8ccc-000000000002,VisitorPortal-Admins']);
 
         (new PeopleServiceProvider($this->app))->register();
 
         $mapping = config('sso.oidc.role_mapping');
         $this->assertSame(ForkPermissions::ROLL_CALL_MARKER_ROLE, $mapping['11111111-aaaa-4bbb-8ccc-000000000001']);
         $this->assertSame(ForkPermissions::ROLL_CALL_MARKER_ROLE, $mapping['22222222-aaaa-4bbb-8ccc-000000000002']);
-        $this->assertSame('admin', $mapping['VisitorPortal-Admins'], 'upstream mapping kept');
+        $this->assertSame('admin', $mapping['VisitorPortal-Admins'], 'a group with a role keeps it');
+    }
+
+    public function test_any_group_code_opens_and_prints_and_none_collides_with_no_group(): void
+    {
+        PersonGroup::query()->create(['site_id' => $this->site->getKey(), 'code' => '7 RÖT/2', 'name' => 'Seven']);
+        PersonGroup::query()->create(['site_id' => $this->site->getKey(), 'code' => '_none', 'name' => 'Odd code']);
+        PersonGroup::query()->create(['site_id' => $this->site->getKey(), 'code' => 'RED2', 'name' => 'Red 8']); // same name as RED
+        $this->student('S5', 'Ivy', '7 RÖT/2');
+        $this->student('S6', 'Jo', '_none');
+        $this->student('S7', 'Kit', 'RED2');
+        $this->student('S8', 'Lu', 'BLUE');
+        Person::query()->where('external_id', 'S8')->update(['group_code' => null]);
+
+        $rollCall = $this->start();
+
+        $this->actingAs($this->teacher)->get(route('reception.roll-calls.groups', $rollCall))->assertOk()
+            ->assertSeeHtml(e(route('reception.roll-calls.group', [$rollCall, RollCallGroupPage::routeKey('7 RÖT/2')])));
+        $this->actingAs($this->teacher)->get(route('reception.roll-calls.group', [$rollCall, RollCallGroupPage::routeKey('7 RÖT/2')]))->assertOk()
+            ->assertSee('Seven')->assertSee('Ivy')->assertDontSee('Ann');
+        $this->actingAs($this->teacher)->get(route('reception.roll-calls.print', [$rollCall, 'group' => RollCallGroupPage::routeKey('7 RÖT/2')]))->assertOk()
+            ->assertSee('Ivy')->assertDontSee('Ann');
+
+        // A real group coded "_none" and the students without a group stay apart.
+        $this->actingAs($this->teacher)->get(route('reception.roll-calls.group', [$rollCall, RollCallGroupPage::routeKey('_none')]))->assertOk()
+            ->assertSee('Jo')->assertDontSee('Lu');
+        $this->actingAs($this->teacher)->get(route('reception.roll-calls.group', [$rollCall, RollCallGroupPage::NO_GROUP]))->assertOk()
+            ->assertSee('Lu')->assertDontSee('Jo');
+
+        $this->actingAs($this->teacher)->get('/reception/roll-calls/'.$rollCall->getKey().'/groups/RED')->assertNotFound();
+        $this->actingAs($this->teacher)->get(route('reception.roll-calls.print', [$rollCall, 'group' => 'abc']))->assertNotFound();
+
+        // The lead's printout keeps two groups with the same name apart.
+        $this->actingAs($this->lead)->get(route('reception.roll-calls.print', $rollCall))->assertOk()
+            ->assertSee('Red 8 (2)')->assertSee('Red 8 (1)');
+    }
+
+    public function test_a_failing_people_snapshot_still_starts_the_roll_call_with_visitors(): void
+    {
+        Exceptions::fake();
+        $this->app->instance(RollCallPeople::class, new class extends RollCallPeople
+        {
+            public function snapshot(Site $site, ?CarbonInterface $now = null): array
+            {
+                throw new RuntimeException('student system tables unavailable');
+            }
+        });
+
+        $rollCall = app(RollCalls::class)->start($this->site, $this->lead, RollCall::KIND_EMERGENCY);
+
+        $this->assertTrue($rollCall->fresh()->people_failed);
+        $this->assertSame(0, $rollCall->entries()->where('person_type', '!=', RollCallEntry::TYPE_VISITOR)->count());
+        Exceptions::assertReported(RuntimeException::class);
+
+        $context = json_decode((string) DB::table('audit_events')->where('action', 'roll_call.started')->value('context'), true);
+        $this->assertTrue($context['people_failed']);
+
+        Livewire::actingAs($this->lead)->test(RollCallPage::class, ['rollCall' => $rollCall])->assertSeeHtml('data-test="people-failed"');
+        $this->actingAs($this->teacher)->get(route('reception.roll-calls.groups', $rollCall))->assertOk()->assertSeeHtml('data-test="people-failed"');
     }
 
     private function start(): RollCall

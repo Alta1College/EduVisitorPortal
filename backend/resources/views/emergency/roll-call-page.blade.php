@@ -37,10 +37,12 @@
         @endif
 
         {{-- Fork: students and staff (docs/fork/sis-workforce-roll-call.md) --}}
-        @if ($hasPeople)
+        @if ($hasPeople || $rollCall->people_failed)
             <div class="mt-3 grid gap-1">
                 @include('emergency.partials.roll-call-sources')
             </div>
+        @endif
+        @if ($hasPeople)
             <div role="tablist" class="mt-3 grid grid-cols-3 gap-2" data-test="tabs">
                 @foreach (['visitor' => __('Besuchende'), 'student' => __('Schüler'), 'staff' => __('Personal')] as $type => $label)
                     <button type="button" role="tab" aria-selected="{{ $tab === $type ? 'true' : 'false' }}" wire:click="$set('tab', '{{ $type }}')" class="btn btn-sm {{ $tab === $type ? 'btn-primary' : 'btn-outline' }}" data-test="tab-{{ $type }}">
@@ -89,7 +91,7 @@
                 <a href="{{ route('reception.roll-calls.groups', $rollCall) }}" class="btn btn-sm btn-ghost justify-self-start">{{ __('Gruppenansicht für Lehrkräfte') }}</a>
             @endif
             @foreach ($groups as $group)
-                @include('emergency.partials.roll-call-group-link', ['href' => route('reception.roll-calls.group', [$rollCall, $group['code'] === '' ? \App\Emergency\Livewire\RollCallGroupPage::NO_GROUP : $group['code']]), 'name' => $group['name'] ?: __('Ohne Gruppe'), 'total' => $group['total'], 'open' => $group['open']])
+                @include('emergency.partials.roll-call-group-link', ['href' => route('reception.roll-calls.group', [$rollCall, \App\Emergency\Livewire\RollCallGroupPage::routeKey($group['code'])]), 'name' => $group['name'] ?: __('Ohne Gruppe'), 'total' => $group['total'], 'open' => $group['open']])
             @endforeach
         @else
             @forelse ($entries as $entry)

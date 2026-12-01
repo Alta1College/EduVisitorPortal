@@ -16,6 +16,7 @@ use App\People\RollCallPeople;
 use App\Reports\SendRollCallReport;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * Starting, running and ending roll calls. Every step is audited with who did it.
@@ -265,11 +266,30 @@ class RollCalls
 
     /**
      * Fork: students and staff from the last people sync (nothing while the feature is off).
-     * Inserted in bulk: a large school adds well over a thousand entries.
+     * A failure here never stops the roll call: it starts with visitors, the screens say the
+     * students and staff are missing, and the error is reported. The savepoint keeps a half
+     * inserted list out.
      *
-     * @return array<string, int> counts for the audit context (empty when there are none)
+     * @return array<string, int|bool> counts for the audit context (empty when there are none)
      */
     private function addSchoolPeople(RollCall $rollCall, Site $site): array
+    {
+        try {
+            return DB::transaction(fn (): array => $this->insertSchoolPeople($rollCall, $site));
+        } catch (Throwable $e) {
+            report($e);
+            $rollCall->forceFill(['people_failed' => true])->save();
+
+            return ['people_failed' => true];
+        }
+    }
+
+    /**
+     * Inserted in bulk: a large school adds well over a thousand entries.
+     *
+     * @return array<string, int>
+     */
+    private function insertSchoolPeople(RollCall $rollCall, Site $site): array
     {
         $snapshot = $this->people->snapshot($site);
 

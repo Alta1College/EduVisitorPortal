@@ -32,7 +32,10 @@ class RollCallGroupPage extends Component
 
     public const STAFF = 'staff';
 
-    /** Route value for students without a group. */
+    /**
+     * Route value for students without a group. Other groups appear hex-encoded (routeKey()), so
+     * any code the student system uses works in a URL and none can collide with this one.
+     */
     public const NO_GROUP = '_none';
 
     #[Locked]
@@ -57,6 +60,28 @@ class RollCallGroupPage extends Component
         if ($mode === self::STAFF) {
             abort_unless($this->access()->canMarkStaff($this->user(), $rollCall), 403);
         }
+    }
+
+    /**
+     * The URL value for a group code ('' for students without a group).
+     */
+    public static function routeKey(?string $code): string
+    {
+        return $code === null || $code === '' ? self::NO_GROUP : bin2hex($code);
+    }
+
+    /**
+     * The group code from a URL value (null: students without a group). Anything else is a 404.
+     */
+    public static function codeFromRouteKey(string $key): ?string
+    {
+        if ($key === self::NO_GROUP) {
+            return null;
+        }
+
+        abort_unless(preg_match('/^(?:[0-9a-f]{2}){1,64}$/', $key) === 1, 404);
+
+        return (string) hex2bin($key);
     }
 
     public function mark(int $entryId, string $status): void
@@ -85,7 +110,6 @@ class RollCallGroupPage extends Component
             'canRun' => $this->access()->canRun($user, $rollCall->site_id),
             'canMarkStaff' => $this->access()->canMarkStaff($user, $rollCall),
             'openNow' => $rollCall->isOpen() ? null : app(RollCalls::class)->openFor($rollCall->site_id),
-            'noGroup' => self::NO_GROUP,
         ];
 
         if ($this->mode === self::INDEX) {
@@ -136,7 +160,7 @@ class RollCallGroupPage extends Component
         return match ($this->mode) {
             self::STAFF => $query->where('person_type', RollCallEntry::TYPE_STAFF),
             self::GROUP => $query->where('person_type', RollCallEntry::TYPE_STUDENT)
-                ->when($this->group === self::NO_GROUP, fn ($q) => $q->whereNull('group_code'), fn ($q) => $q->where('group_code', (string) $this->group)),
+                ->when($this->group === null, fn ($q) => $q->whereNull('group_code'), fn ($q) => $q->where('group_code', (string) $this->group)),
             default => $query->where('person_type', RollCallEntry::TYPE_STUDENT),
         };
     }

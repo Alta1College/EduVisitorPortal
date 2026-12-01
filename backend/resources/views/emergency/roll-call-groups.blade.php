@@ -30,7 +30,7 @@
             <section class="grid gap-2" data-test="my-groups">
                 <h2 class="font-semibold">{{ __('Meine Gruppen') }}</h2>
                 @foreach ($myGroups as $group)
-                    @include('emergency.partials.roll-call-group-link', ['href' => route('reception.roll-calls.group', [$rollCall, $group['code'] === '' ? $noGroup : $group['code']]), 'name' => $group['name'] ?: __('Ohne Gruppe'), 'total' => $group['total'], 'open' => $group['open']])
+                    @include('emergency.partials.roll-call-group-link', ['href' => route('reception.roll-calls.group', [$rollCall, \App\Emergency\Livewire\RollCallGroupPage::routeKey($group['code'])]), 'name' => $group['name'] ?: __('Ohne Gruppe'), 'total' => $group['total'], 'open' => $group['open']])
                 @endforeach
             </section>
         @endif
@@ -38,7 +38,7 @@
         <section class="grid gap-2" data-test="all-groups">
             <h2 class="font-semibold">{{ __('Alle Gruppen') }}</h2>
             @forelse ($groups as $group)
-                @include('emergency.partials.roll-call-group-link', ['href' => route('reception.roll-calls.group', [$rollCall, $group['code'] === '' ? $noGroup : $group['code']]), 'name' => $group['name'] ?: __('Ohne Gruppe'), 'total' => $group['total'], 'open' => $group['open']])
+                @include('emergency.partials.roll-call-group-link', ['href' => route('reception.roll-calls.group', [$rollCall, \App\Emergency\Livewire\RollCallGroupPage::routeKey($group['code'])]), 'name' => $group['name'] ?: __('Ohne Gruppe'), 'total' => $group['total'], 'open' => $group['open']])
             @empty
                 <p class="rounded-box border border-base-300 bg-base-100 p-6 text-center text-base-content/70">{{ __('Keine Schüler auf dieser Anwesenheitskontrolle.') }}</p>
             @endforelse

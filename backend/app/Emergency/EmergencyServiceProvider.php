@@ -51,7 +51,7 @@ class EmergencyServiceProvider extends ServiceProvider
             Route::get('/roll-call', [RollCallController::class, 'mine'])->name('roll-calls.mine');
             Route::get('/roll-calls/{rollCall}/groups', [RollCallController::class, 'groups'])->whereNumber('rollCall')->name('roll-calls.groups');
             Route::get('/roll-calls/{rollCall}/groups/{group}', [RollCallController::class, 'group'])->whereNumber('rollCall')
-                ->where('group', '[A-Za-z0-9_.\-]{1,64}')->name('roll-calls.group');
+                ->where('group', '(?:[0-9a-f]{2,128}|_none)')->name('roll-calls.group'); // RollCallGroupPage::routeKey()
             Route::get('/roll-calls/{rollCall}/staff', [RollCallController::class, 'staff'])->whereNumber('rollCall')->name('roll-calls.staff');
         });
 
