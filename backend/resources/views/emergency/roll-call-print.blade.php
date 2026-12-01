@@ -13,6 +13,8 @@
     th { background: #eee; }
     .box { width: 8mm; height: 8mm; border: 1.5px solid #000; display: inline-block; }
     .notes { font-size: 10pt; }
+    section.page { break-before: page; }
+    h2 { font-size: 15pt; margin: 0 0 3mm; }
     @media print { body { margin: 10mm; } .noprint { display: none; } }
 </style>
 </head>
@@ -25,6 +27,8 @@
         @if ($rollCall->ended_at) · {{ __('beendet :time', ['time' => $rollCall->ended_at->timezone($timezone)->format('H:i')]) }} @endif
         · {{ __('Gedruckt :time', ['time' => now($timezone)->format('d.m.Y H:i')]) }}
     </p>
+    @if ($showVisitors && ($entries->isNotEmpty() || ($studentGroups->isEmpty() && $staff->isEmpty())))
+    @if ($studentGroups->isNotEmpty() || $staff->isNotEmpty())<h2>{{ __('Besucher') }}</h2>@endif
     <table>
         <thead>
             <tr>
@@ -49,5 +53,46 @@
             @endforeach
         </tbody>
     </table>
+    @endif
+
+    {{-- Fork: one page per group, then the staff (docs/fork/sis-workforce-roll-call.md). --}}
+    @foreach ($studentGroups as $groupName => $groupEntries)
+        <section class="{{ $loop->first && ! ($showVisitors && $entries->isNotEmpty()) ? '' : 'page' }}" data-test="print-group">
+            <h2>{{ $groupName !== '' ? $groupName : __('Ohne Gruppe') }} ({{ $groupEntries->count() }})</h2>
+            @if ($rollCall->attendance_marked === false)<p class="meta">{{ __('Heute noch keine Anwesenheit erfasst: alle eingeschriebenen Schüler sind aufgeführt.') }}</p>@endif
+            <table>
+                <thead><tr><th>{{ __('Name') }}</th><th>{{ __('Jahrgang') }}</th><th>{{ __('Status') }}</th><th>✓</th></tr></thead>
+                <tbody>
+                    @foreach ($groupEntries as $entry)
+                        <tr>
+                            <td><strong>{{ $entry->fullName() }}</strong>@if ($entry->presence === 'late') ({{ __('Verspätet') }})@endif</td>
+                            <td>{{ $entry->year_level ?? '—' }}</td>
+                            <td>{{ $statusLabels[$entry->status] }}</td>
+                            <td><span class="box"></span></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </section>
+    @endforeach
+
+    @if ($staff->isNotEmpty())
+        <section class="{{ ($showVisitors && $entries->isNotEmpty()) || $studentGroups->isNotEmpty() ? 'page' : '' }}" data-test="print-staff">
+            <h2>{{ __('Personal') }} ({{ $staff->count() }})</h2>
+            <table>
+                <thead><tr><th>{{ __('Name') }}</th><th>{{ __('Dienst') }}</th><th>{{ __('Status') }}</th><th>✓</th></tr></thead>
+                <tbody>
+                    @foreach ($staff as $entry)
+                        <tr>
+                            <td><strong>{{ $entry->fullName() }}</strong></td>
+                            <td>{{ $entry->presence === 'relief' ? __('Vertretung, angemeldet :time', ['time' => $entry->checked_in_at?->timezone($timezone)->format('H:i') ?? '—']) : __('Dienst ab :time', ['time' => $entry->checked_in_at?->timezone($timezone)->format('H:i') ?? '—']) }}</td>
+                            <td>{{ $statusLabels[$entry->status] }}</td>
+                            <td><span class="box"></span></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </section>
+    @endif
 </body>
 </html>

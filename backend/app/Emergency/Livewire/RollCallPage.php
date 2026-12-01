@@ -33,6 +33,9 @@ class RollCallPage extends Component
 
     public string $filter = RollCallEntry::UNACCOUNTED;
 
+    /** Fork: visitor | student | staff (tabs appear when the roll call has students or staff). */
+    public string $tab = RollCallEntry::TYPE_VISITOR;
+
     public string $search = '';
 
     public string $manualName = '';
@@ -92,7 +95,19 @@ class RollCallPage extends Component
         $rollCall = $this->rollCall();
         $timezone = $rollCall->site->timezone ?: (string) config('app.timezone');
 
-        $entries = $rollCall->entries()
+        $tab = in_array($this->tab, RollCallEntry::TYPES, true) ? $this->tab : RollCallEntry::TYPE_VISITOR;
+        $byType = $rollCall->countsByType();
+        $hasPeople = array_sum($byType[RollCallEntry::TYPE_STUDENT]) + array_sum($byType[RollCallEntry::TYPE_STAFF]) > 0;
+
+        if (! $hasPeople) {
+            $tab = RollCallEntry::TYPE_VISITOR;
+        }
+
+        // Students are shown by group unless searching (a name can be in any group).
+        $showGroups = $tab === RollCallEntry::TYPE_STUDENT && trim($this->search) === '';
+
+        $entries = $showGroups ? collect() : $rollCall->entries()
+            ->when($hasPeople, fn ($q) => $q->where('person_type', $tab))
             ->when($this->filter !== 'all', fn ($q) => $q->where('status', $this->filter))
             ->when(trim($this->search) !== '', function ($q): void {
                 $like = '%'.addcslashes(mb_strtolower(trim($this->search)), '\\%_').'%';
@@ -108,6 +123,11 @@ class RollCallPage extends Component
             'rollCall' => $rollCall,
             'entries' => $entries,
             'counts' => $rollCall->counts(),
+            'tab' => $tab,
+            'hasPeople' => $hasPeople,
+            'byType' => $byType,
+            'tabCounts' => $hasPeople ? $byType[$tab] : $rollCall->counts(),
+            'groups' => $showGroups ? $this->sortedGroups($rollCall) : [],
             'signedOut' => $this->signedOutSince($rollCall, $timezone),
             'lateArrivals' => $rollCall->isOpen() ? app(RollCalls::class)->lateArrivals($rollCall) : [],
             'timezone' => $timezone,
@@ -118,6 +138,19 @@ class RollCallPage extends Component
             'openNow' => $rollCall->isOpen() ? null : app(RollCalls::class)->openFor($rollCall->site_id),
             ...$outcomes,
         ]);
+    }
+
+    /**
+     * Groups with people still unaccounted first (the lead's view of progress).
+     *
+     * @return list<array{code: string, name: string, total: int, open: int, done: int}>
+     */
+    private function sortedGroups(RollCall $rollCall): array
+    {
+        $groups = $rollCall->groupSummaries();
+        usort($groups, fn (array $a, array $b): int => ($a['open'] === 0) <=> ($b['open'] === 0) ?: strnatcasecmp($a['name'], $b['name']));
+
+        return $groups;
     }
 
     /**

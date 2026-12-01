@@ -188,14 +188,15 @@ Server environment (defaults in `config/people.php`):
 | `PEOPLE_MAX_DROP_PERCENT` | `50` | A list sync that would deactivate more than this share of 20 or more active people fails with `SUSPICIOUS_DROP` and changes nothing. |
 | `PEOPLE_ATTENDANCE_WINDOWS` | `08:30-10:00, 13:00-14:30` | Organisation default for the attendance windows. |
 | `PEOPLE_SCHOOL_HOURS` | `07:00-17:00` | Organisation default for school hours. |
+| `ROLL_CALL_MARKER_GROUP_IDS` | empty | Entra group object IDs whose members get the `roll_call_marker` role at sign-in (see "Roll call screens"). |
 
 Settings:
 
 - **Organisation settings → Students and staff:** the status of each source and its last
   runs, and the default attendance windows and school hours.
-- **Site settings:** attendance windows and school hours for the site, plus the mapping, which
-  has no organisation default: **Campus codes in the student information system** and
-  **Location IDs in the workforce system** (comma-separated).
+- **Site settings:** attendance windows and school hours for the site, plus settings with no
+  organisation default: **Campus codes in the student information system** and **Location IDs
+  in the workforce system** (comma-separated), and **Staff wardens** (e-mail addresses).
 
 Command: `php artisan visitorportal:people:sync {part}`, where `part` is `all` (default),
 `nightly` (students and staff lists), `windows` (attendance and today's staff when a mapped site
@@ -213,30 +214,43 @@ names) and shown in System health on the dashboard.
 | Students, house groups, staff list, mobile numbers | Nightly, after the backup |
 | Student attendance | Every 15 minutes during each **attendance window** (site setting, e.g. `08:45-09:45, 13:15-14:15`) |
 | Roster, leave, relief clock-ins | Every 15 minutes during **school hours** (site setting) |
-| Everything above | One quick refresh when a roll call starts (10 s maximum) |
+| Everything above | One quick refresh when a roll call starts (10 s maximum). *Not built yet: PR 4 starts from the last successful sync; the refresh is planned with PR 5.* |
 
 Because SEQTA syncs to Synergetic about hourly (to be confirmed with Tes), the attendance
 windows should start just after that sync.
 
 ## Roll call screens
 
-- **Board (roll call lead):** tabs **Visitors / Students / Staff**. The Students tab shows each
-  house group with progress ("18 of 24 accounted") and opens the group. Counts and filters work
-  as now.
+- **Board (roll call lead):** tabs **Visitors / Students / Staff** (only when the roll call has
+  students or staff). The Students tab shows each house group with progress ("18 of 24
+  accounted for"), groups with people still open first, and opens the group; searching finds a
+  student in any group. The status buttons count the current tab. Late arrivals and people added
+  by hand are on the Visitors tab.
 - **House group page (teacher):** phone-first. The signed-in teacher sees their own groups first,
   then all groups at the site. Each student has **Here / Left / Not yet**, like visitors. It
   refreshes every 5 seconds, so two people marking the same group see each other's marks.
-- **Staff page (warden):** the same layout for staff. Wardens are a site setting (one or more
-  users). Without a warden the lead marks staff.
-- **Print:** one page per house group plus a staff page, with tick boxes, for power or network
-  failure.
+- **Staff page (warden):** the same layout for staff. Wardens are the site setting **Staff
+  wardens** (e-mail addresses of users who also have `Mark:RollCallGroup`). Without a warden the
+  lead marks staff.
+- **Print:** the lead prints everything: visitors, one page per house group, and a staff page,
+  with tick boxes, for power or network failure. A teacher prints their group, a warden the staff.
+- **Where markers start:** a **Roll call** link in the menu (`/reception/roll-call`) for users with
+  `Mark:RollCallGroup` but not `Run:RollCall`. With one roll call running at their sites it opens
+  the group list straight away.
 
 Access:
 
 - New permission **`Mark:RollCallGroup`**: open a running roll call at sites the user can see
-  and mark students and staff. Meant for teaching staff, education assistants and the chaplain.
-  Granted through a role that is given at Entra sign-in to members of a configured Entra group
-  (like host groups today). Starting and ending roll calls still needs `Run:RollCall`.
+  (their assigned sites) and mark students (staff only for wardens). Meant for teaching staff,
+  education assistants and the chaplain. Starting and ending roll calls, and marking visitors,
+  still need `Run:RollCall`.
+- The permission comes with the role **`roll_call_marker`**. It can be given by hand, or at Entra
+  sign-in to members of the Entra groups in `ROLL_CALL_MARKER_GROUP_IDS`, through the existing
+  OIDC role mapping (`OIDC_SYNC_ROLES=true`, `OIDC_SYNC_ROLES_ON_LOGIN=true`). The Entra app
+  registration must send group IDs in the token (`groups` claim); for users in many groups, limit
+  the claim to groups assigned to the application. Removing someone from the group does not take
+  the role away unless `OIDC_SYNC_ROLES_REMOVE_UNMAPPED=true`, which only suits deployments where
+  every role comes from groups; otherwise an administrator removes it.
 - Teachers use the normal Entra sign-in on their phones; with MFA it is quick enough at the
   muster point. Drills are the time to check that every teacher can open their house group page.
   If a sign-in is interrupted (portal session expired), the page returns to the same house group
@@ -272,10 +286,17 @@ Built in PR 1 (`2026_12_01_100000_fork_create_people_tables`):
 - `people_sync_runs`: `part`, `driver`, `status`, times, `counts`, `error_code`. Purged after the
   run log retention period by the nightly student sync.
 
-Added in PR 4: `roll_call_entries` gets `person_type` (visitor, student, staff), `person_id`
-and `group_name`.
+Added in PR 4 (`2026_12_02_100000_fork_add_people_to_roll_calls`):
 
-`roll_call_entries` gets `person_type` (visitor, student, staff), `person_id` and `group_name`.
+- `roll_call_entries`: `person_type` (`visitor`, `student`, `staff`; people added by hand are
+  visitors), `person_id` (null once the person is purged), `group_code`, `group_name`,
+  `year_level`, `presence` (students: `present`, `late` or `unmarked`; staff: `rostered` or
+  `relief`). Staff entries keep their shift start or clock-in in `checked_in_at`.
+- `roll_calls`: `students_as_of` and `staff_as_of` (the last successful attendance and staff
+  syncs when the roll call started) and `attendance_marked` (null without students; false when
+  nobody at the site was marked yet today).
+- Permission `Mark:RollCallGroup` and role `roll_call_marker`
+  (`2026_12_02_100100_fork_create_roll_call_marker_role`). Admins get the permission too.
 
 ## Privacy and security
 
@@ -292,6 +313,8 @@ For the Risk and Compliance review:
 - No medical, family, address, date of birth or photo data is read.
 - Leave type and reason are never stored; only "on leave now".
 - Names never appear in logs, sync runs, error messages or emails. The audit log stores entry IDs.
+  The roll call report e-mail lists visitors by name as before, but students and staff only as
+  counts; their names stay in the portal.
 - Connections are encrypted; credentials are secrets; the SQL login can only read the views; the
   Ready Workforce client has read scopes only.
 - The whole feature is off until switched on (`PEOPLE_SOURCES_ENABLED=false`), and each site
@@ -326,7 +349,7 @@ For the Risk and Compliance review:
 | 1 | Tables, source interfaces, CSV drivers, site settings, sync runs, feature switch | mid Dec |
 | 2 | Synergetic SQL driver, image driver, view contract docs for IT | early Jan |
 | 3 | Ready Workforce driver (roster, leave, clock-ins, mobiles) | early Jan |
-| 4 | Roll call: snapshot of students and staff, board tabs, house group and staff pages, print | mid Jan |
+| 4 | Roll call: snapshot of students and staff, board tabs, house group and staff pages, print | Built (draft PR) |
 | 5 | Staff SMS, dashboard sync health, operator docs, privacy summary | late Jan |
 | Pilot | One campus, chosen in January, with a live drill in Term 1 | Feb |
 

@@ -11,6 +11,7 @@ namespace App\People;
 use App\People\Console\ListWorkforceLocations;
 use App\People\Console\SyncPeople;
 use App\People\Sources\Sql\SqlViewStudentSource;
+use App\Support\ForkPermissions;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -44,6 +45,20 @@ class PeopleServiceProvider extends ServiceProvider
                     ? [\PDO::SQLSRV_ATTR_QUERY_TIMEOUT => (int) ($sis['query_timeout'] ?? 30)]
                     : [],
             ]]);
+        }
+
+        // Members of these Entra groups get the roll call marker role at sign-in, through the
+        // OIDC role mapping (config/sso.php is upstream, so the groups are added here).
+        $groups = array_filter(array_map('trim', explode(',', (string) config('people.marker_group_ids'))));
+
+        if ($groups !== []) {
+            $mapping = (array) config('sso.oidc.role_mapping', []);
+
+            foreach ($groups as $group) {
+                $mapping[$group] = ForkPermissions::ROLL_CALL_MARKER_ROLE;
+            }
+
+            config(['sso.oidc.role_mapping' => $mapping]);
         }
     }
 

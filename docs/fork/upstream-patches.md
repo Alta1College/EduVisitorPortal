@@ -114,3 +114,4 @@ upstream merges can be reviewed quickly. New files added by the fork are not lis
 | `backend/pint.json` | `header_comment` rule removed | It enforces one fixed copyright header, which fork files cannot carry (CLAUDE.md rule 8); CI now checks the SPDX licence line instead | Release setup | No |
 | `.github/workflows/laravel.yml` | Licence header check step after Pint | Replaces the removed Pint rule | Release setup | No |
 | `.github/workflows/sso-e2e.yml` | Frees runner disk space before building; cancels superseded runs | The Gotenberg pull ran out of disk on GitHub's runner | Release setup | Could offer |
+| `backend/resources/views/layouts/navigation.blade.php` | "Roll call" link (desktop and mobile), shown with `Mark:RollCallGroup` and without `Run:RollCall` | Teachers and wardens reach the group pages of a running roll call | SIS roll call (PR 4) | No |

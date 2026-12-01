@@ -24,7 +24,24 @@
         </p>
     @endif
 
+    {{-- Fork: students and staff as counts only; their names stay in the portal. --}}
+    @if (($data['people'] ?? []) !== [])
+        <table>
+            <tr><th></th><th>{{ __('Auf der Liste') }}</th><th>{{ $statuses['accounted'] }}</th><th>{{ $statuses['left_site'] }}</th><th>{{ $statuses['unaccounted'] }}</th></tr>
+            @foreach ($data['people'] as $type => $typeCounts)
+                <tr>
+                    <td>{{ $type === 'student' ? __('Schüler') : __('Personal') }}</td>
+                    <td>{{ array_sum($typeCounts) }}</td>
+                    <td>{{ $typeCounts['accounted'] }}</td>
+                    <td>{{ $typeCounts['left_site'] }}</td>
+                    <td class="{{ $typeCounts['unaccounted'] > 0 ? 'bad' : '' }}">{{ $typeCounts['unaccounted'] }}</td>
+                </tr>
+            @endforeach
+        </table>
+        <h2>{{ __('Besucher') }}</h2>
+    @else
     <h2>{{ __('Personen') }}</h2>
+    @endif
     <table>
         <tr>
             <th>{{ __('Name') }}</th>

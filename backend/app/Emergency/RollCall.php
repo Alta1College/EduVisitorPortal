@@ -24,6 +24,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $started_at
  * @property int|null $started_by_user_id
  * @property Carbon|null $ended_at
+ * @property Carbon|null $students_as_of
+ * @property Carbon|null $staff_as_of
+ * @property bool|null $attendance_marked
  * @property int|null $ended_by_user_id
  */
 class RollCall extends Model
@@ -41,6 +44,9 @@ class RollCall extends Model
         'started_at' => 'datetime',
         'ended_at' => 'datetime',
         'broadcast_at' => 'datetime',
+        'students_as_of' => 'datetime',
+        'staff_as_of' => 'datetime',
+        'attendance_marked' => 'boolean',
     ];
 
     public function site(): BelongsTo
@@ -87,5 +93,53 @@ class RollCall extends Model
         $counts = $this->entries()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return array_map(fn (string $status): int => (int) ($counts[$status] ?? 0), array_combine(RollCallEntry::STATUSES, RollCallEntry::STATUSES));
+    }
+
+    /**
+     * @return array<string, array<string, int>> person type => status => count (every type and status present)
+     */
+    public function countsByType(): array
+    {
+        $rows = $this->entries()->toBase()->selectRaw('person_type, status, count(*) as total')->groupBy('person_type', 'status')->get();
+        $counts = [];
+
+        foreach (RollCallEntry::TYPES as $type) {
+            foreach (RollCallEntry::STATUSES as $status) {
+                $counts[$type][$status] = (int) ($rows->first(fn (object $row): bool => $row->person_type === $type && $row->status === $status)?->total ?? 0);
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Students per group, by name: code ('' for students without a group), name and progress.
+     *
+     * @return list<array{code: string, name: string, total: int, open: int, done: int}>
+     */
+    public function groupSummaries(): array
+    {
+        $rows = $this->entries()->toBase()
+            ->where('person_type', RollCallEntry::TYPE_STUDENT)
+            ->selectRaw('group_code, max(group_name) as group_name, count(*) as total, sum(case when status = ? then 1 else 0 end) as open', [RollCallEntry::UNACCOUNTED])
+            ->groupBy('group_code')
+            ->get();
+
+        $groups = $rows->map(fn (object $row): array => [
+            'code' => (string) ($row->group_code ?? ''),
+            'name' => (string) ($row->group_name ?? $row->group_code ?? ''),
+            'total' => (int) $row->total,
+            'open' => (int) $row->open,
+            'done' => (int) $row->total - (int) $row->open,
+        ])->all();
+
+        usort($groups, fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
+
+        return $groups;
+    }
+
+    public function hasPeople(): bool
+    {
+        return $this->entries()->where('person_type', '!=', RollCallEntry::TYPE_VISITOR)->exists();
     }
 }

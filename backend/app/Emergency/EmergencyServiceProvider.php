@@ -13,6 +13,7 @@ use App\Emergency\Console\RunAutoSignOut;
 use App\Emergency\Http\MessagePortWebhookController;
 use App\Emergency\Http\RollCallController;
 use App\Emergency\Livewire\OnSitePage;
+use App\Emergency\Livewire\RollCallGroupPage;
 use App\Emergency\Livewire\RollCallPage;
 use App\Emergency\Sms\MessagePortGateway;
 use App\Emergency\Sms\SmsGateway;
@@ -39,11 +40,19 @@ class EmergencyServiceProvider extends ServiceProvider
     {
         Livewire::component('emergency.on-site-page', OnSitePage::class);
         Livewire::component('emergency.roll-call-page', RollCallPage::class);
+        Livewire::component('emergency.roll-call-group-page', RollCallGroupPage::class);
 
         Route::middleware(['web', 'auth', 'verified'])->prefix('reception')->name('reception.')->group(function (): void {
             Route::get('/on-site', [RollCallController::class, 'onSite'])->name('on-site');
             Route::get('/roll-calls/{rollCall}', [RollCallController::class, 'show'])->whereNumber('rollCall')->name('roll-calls.show');
             Route::get('/roll-calls/{rollCall}/print', [RollCallController::class, 'print'])->whereNumber('rollCall')->name('roll-calls.print');
+
+            // Group and staff pages for the people marking students and staff (fork: people sources).
+            Route::get('/roll-call', [RollCallController::class, 'mine'])->name('roll-calls.mine');
+            Route::get('/roll-calls/{rollCall}/groups', [RollCallController::class, 'groups'])->whereNumber('rollCall')->name('roll-calls.groups');
+            Route::get('/roll-calls/{rollCall}/groups/{group}', [RollCallController::class, 'group'])->whereNumber('rollCall')
+                ->where('group', '[A-Za-z0-9_.\-]{1,64}')->name('roll-calls.group');
+            Route::get('/roll-calls/{rollCall}/staff', [RollCallController::class, 'staff'])->whereNumber('rollCall')->name('roll-calls.staff');
         });
 
         // SMS delivery receipts (docs/fork/emergency-broadcast.md). Outside the web group on

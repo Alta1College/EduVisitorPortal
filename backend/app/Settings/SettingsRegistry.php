@@ -8,6 +8,7 @@
 
 namespace App\Settings;
 
+use App\Emergency\RollCallAccess;
 use App\People\SiteMapping;
 use App\People\TimeWindows;
 use App\Reports\ReportRecipients;
@@ -155,6 +156,7 @@ final class SettingsRegistry
             new SettingDefinition(SiteMapping::SCHOOL_HOURS, SettingDefinition::TYPE_STRING, self::GROUP_PEOPLE, [...$string(200), 'regex:'.TimeWindows::pattern()], siteOverridable: true),
             new SettingDefinition(SiteMapping::CAMPUS_CODES, SettingDefinition::TYPE_STRING, self::GROUP_PEOPLE_MAPPING, [...$string(500), 'regex:'.SiteMapping::CODE_LIST_PATTERN], siteOverridable: true),
             new SettingDefinition(SiteMapping::LOCATION_IDS, SettingDefinition::TYPE_STRING, self::GROUP_PEOPLE_MAPPING, [...$string(500), 'regex:'.SiteMapping::CODE_LIST_PATTERN], siteOverridable: true),
+            new SettingDefinition(RollCallAccess::WARDENS, SettingDefinition::TYPE_STRING, self::GROUP_PEOPLE_MAPPING, [...$string(1000), 'regex:'.RollCallAccess::WARDEN_LIST_PATTERN], siteOverridable: true),
 
             // Regional
             new SettingDefinition('app.locale', SettingDefinition::TYPE_LOCALE, self::GROUP_REGIONAL, ['string', Rule::in(UserPreferences::supportedLocales())], required: true),

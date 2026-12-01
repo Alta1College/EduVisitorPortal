@@ -179,6 +179,16 @@
                 </a>
 				@endcanany
 
+                {{-- Fork: teachers and wardens marking students and staff in a roll call. --}}
+                @if (auth()->user()?->can('Mark:RollCallGroup') && ! auth()->user()->can('Run:RollCall'))
+                <a href="{{ route('reception.roll-calls.mine') }}" class="{{ $navLinkClasses(request()->routeIs('reception.roll-calls.*')) }}" data-test="nav-roll-call">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
+                    </svg>
+                    <span>{{ __('Anwesenheitskontrolle') }}</span>
+                </a>
+                @endif
+
             </div>
 
             @if ($canSeeReception)
@@ -366,6 +376,9 @@
                 @canany(['ViewOwn:Visit', 'EditOwn:Visit', 'Create:Visit'])
                     <a href="{{ route('portal.my-visits') }}" class="{{ $navLinkClasses(request()->routeIs('portal.my-visits')) }}" wire:navigate.hover @click="navOpen = false">{{ __('Meine Besuche') }}</a>
                 @endcanany
+                @if (auth()->user()?->can('Mark:RollCallGroup') && ! auth()->user()->can('Run:RollCall'))
+                    <a href="{{ route('reception.roll-calls.mine') }}" class="{{ $navLinkClasses(request()->routeIs('reception.roll-calls.*')) }}" @click="navOpen = false">{{ __('Anwesenheitskontrolle') }}</a>
+                @endif
                 @if ($canSeeReception)
                     <a href="{{ route('reception.dashboard') }}" class="{{ $navLinkClasses(request()->routeIs('reception.dashboard')) }}" wire:navigate.hover @click="navOpen = false">{{ __('Dashboard') }}</a>
                     @canany(['CheckIn:Visit', 'CheckOut:Visit'])
