@@ -50,6 +50,10 @@ class RollCallPage extends Component
         if (! $rollCall->isOpen()) {
             $this->filter = 'all';
         }
+
+        // Fork: open on the first tab with anyone on it (a school day often has no visitors).
+        $types = $rollCall->entries()->toBase()->distinct()->pluck('person_type')->all();
+        $this->tab = collect(RollCallEntry::TYPES)->first(fn (string $type): bool => in_array($type, $types, true)) ?? RollCallEntry::TYPE_VISITOR;
     }
 
     public function mark(int $entryId, string $status): void

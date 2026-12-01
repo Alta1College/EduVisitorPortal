@@ -28,7 +28,7 @@
         · {{ __('Gedruckt :time', ['time' => now($timezone)->format('d.m.Y H:i')]) }}
     </p>
     @if ($showVisitors && ($entries->isNotEmpty() || ($studentGroups->isEmpty() && $staff->isEmpty())))
-    @if ($studentGroups->isNotEmpty() || $staff->isNotEmpty())<h2>{{ __('Besucher') }}</h2>@endif
+    @if ($studentGroups->isNotEmpty() || $staff->isNotEmpty())<h2>{{ __('Besuchende') }}</h2>@endif
     <table>
         <thead>
             <tr>

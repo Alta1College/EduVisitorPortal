@@ -104,8 +104,8 @@ class RollCallGroupPage extends Component
         }
 
         $entries = $this->scope($rollCall->entries())
-            ->orderByRaw("CASE status WHEN 'unaccounted' THEN 0 WHEN 'accounted' THEN 1 ELSE 2 END")
-            ->orderBy('first_name')->orderBy('last_name');
+            // Name order only: rows must not move under a thumb after marking.
+            ->orderBy('first_name')->orderBy('last_name')->orderBy('id');
 
         if ($search !== '') {
             $entries = $this->matching($entries, $search);

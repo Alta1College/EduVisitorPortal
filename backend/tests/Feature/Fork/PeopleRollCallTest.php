@@ -164,6 +164,26 @@ class PeopleRollCallTest extends TestCase
         $this->assertSame(RollCallEntry::ACCOUNTED, $eve->fresh()->status);
     }
 
+    public function test_the_board_opens_on_the_first_tab_with_people(): void
+    {
+        $rollCall = $this->start();
+
+        Livewire::actingAs($this->lead)->test(RollCallPage::class, ['rollCall' => $rollCall])
+            ->assertSet('tab', RollCallEntry::TYPE_STUDENT)
+            ->assertSee('Blue 7');
+    }
+
+    public function test_group_pages_keep_name_order_after_marking(): void
+    {
+        $rollCall = $this->start();
+        $ann = $rollCall->entries()->where('first_name', 'Ann')->sole();
+
+        Livewire::actingAs($this->teacher)->test(RollCallGroupPage::class, ['rollCall' => $rollCall, 'mode' => 'group', 'group' => 'BLUE'])
+            ->call('mark', $ann->getKey(), RollCallEntry::ACCOUNTED)
+            ->assertSeeInOrder(['Ann', 'Bea'])
+            ->assertDontSee('Blue 7 ·');
+    }
+
     public function test_teachers_mark_students_from_the_group_pages(): void
     {
         $rollCall = $this->start();

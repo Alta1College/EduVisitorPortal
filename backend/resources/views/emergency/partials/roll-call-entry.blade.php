@@ -1,7 +1,8 @@
 {{-- SPDX-FileCopyrightText: 2026 Simon Grant --}}
 {{-- SPDX-License-Identifier: GPL-3.0-or-later --}}
-{{-- One person on a roll call (board and group pages). Needs $entry, $rollCall, $timezone, $statusLabels; optional $signedOut, $smsStatus, $canMark. --}}
+{{-- One person on a roll call (board and group pages). Needs $entry, $rollCall, $timezone, $statusLabels; optional $signedOut, $smsStatus, $canMark, $showGroup. --}}
 @php($canMark = $canMark ?? true)
+@php($showGroup = $showGroup ?? true)
 <article wire:key="entry-{{ $entry->id }}" class="rounded-box border border-base-300 bg-base-100 p-3" data-test="entry">
     <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="min-w-0">
@@ -15,7 +16,7 @@
             <p class="text-sm text-base-content/70">
                 @switch($entry->person_type)
                     @case('student')
-                        {{ collect([$entry->group_name, $entry->year_level ? __('Jahrgang :year', ['year' => $entry->year_level]) : null, ['late' => __('Verspätet'), 'unmarked' => __('Anwesenheit nicht erfasst')][$entry->presence] ?? null])->filter()->implode(' · ') }}
+                        {{ collect([$showGroup ? $entry->group_name : null, $entry->year_level ? __('Jahrgang :year', ['year' => $entry->year_level]) : null, ['late' => __('Verspätet'), 'unmarked' => __('Anwesenheit nicht erfasst')][$entry->presence] ?? null])->filter()->implode(' · ') }}
                         @break
                     @case('staff')
                         {{ $entry->presence === 'relief'

@@ -15,7 +15,7 @@
 
     <section class="grid gap-2">
         @forelse ($entries as $entry)
-            @include('emergency.partials.roll-call-entry', ['entry' => $entry])
+            @include('emergency.partials.roll-call-entry', ['entry' => $entry, 'showGroup' => $mode !== 'group'])
         @empty
             <p class="rounded-box border border-base-300 bg-base-100 p-6 text-center text-base-content/70">{{ __('Niemand in dieser Ansicht.') }}</p>
         @endforelse

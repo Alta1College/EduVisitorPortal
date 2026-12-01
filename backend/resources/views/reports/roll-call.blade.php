@@ -38,7 +38,7 @@
                 </tr>
             @endforeach
         </table>
-        <h2>{{ __('Besucher') }}</h2>
+        <h2>{{ __('Besuchende') }}</h2>
     @else
     <h2>{{ __('Personen') }}</h2>
     @endif

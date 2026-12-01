@@ -41,9 +41,9 @@
             <div class="mt-3 grid gap-1">
                 @include('emergency.partials.roll-call-sources')
             </div>
-            <div role="tablist" class="tabs tabs-boxed mt-3 grid grid-cols-3" data-test="tabs">
-                @foreach (['visitor' => __('Besucher'), 'student' => __('Schüler'), 'staff' => __('Personal')] as $type => $label)
-                    <button type="button" role="tab" wire:click="$set('tab', '{{ $type }}')" class="tab h-auto py-1 {{ $tab === $type ? 'tab-active' : '' }}" data-test="tab-{{ $type }}">
+            <div role="tablist" class="mt-3 grid grid-cols-3 gap-2" data-test="tabs">
+                @foreach (['visitor' => __('Besuchende'), 'student' => __('Schüler'), 'staff' => __('Personal')] as $type => $label)
+                    <button type="button" role="tab" aria-selected="{{ $tab === $type ? 'true' : 'false' }}" wire:click="$set('tab', '{{ $type }}')" class="btn btn-sm {{ $tab === $type ? 'btn-primary' : 'btn-outline' }}" data-test="tab-{{ $type }}">
                         <span>{{ $label }}</span>
                         @if ($byType[$type]['unaccounted'] > 0)
                             <span class="badge badge-error badge-sm ml-1">{{ $byType[$type]['unaccounted'] }}</span>
