@@ -132,10 +132,12 @@ When a roll call starts at a site, the snapshot takes:
 
 1. **Visitors:** unchanged (everyone signed in).
 2. **Students:** students at that campus who are not marked absent in the **latest session
-   marked today**. Before the morning roll has been marked, see open question 1.
+   marked today**. Before the morning roll has been marked, **every enrolled student** at the
+   campus is listed, labelled "Morning roll not marked yet", so nobody is missed.
 3. **Staff:** permanent staff with a roster shift at that site that covers now, minus anyone
-   on approved leave now. Plus relief staff whose most recent clock-in today is at that site
-   and who have not clocked out (see open question 2).
+   on approved leave now (all permanent staff, including office staff, are rostered). Plus
+   relief staff whose most recent clock-in today is at that site and who have not clocked out
+   (see open question 1).
 
 As now, the snapshot copies what wardens need (name, group, year level), so later syncs or
 departures never remove anyone from a running roll call. The roll call shows
@@ -186,8 +188,10 @@ Access:
   and mark students and staff. Meant for teaching staff, education assistants and the chaplain.
   Granted through a role that is given at Entra sign-in to members of a configured Entra group
   (like host groups today). Starting and ending roll calls still needs `Run:RollCall`.
-- Teachers should be **signed in on their phones before an emergency**. Sign-in with MFA at the
-  muster point is slow (see open question 3).
+- Teachers use the normal Entra sign-in on their phones; with MFA it is quick enough at the
+  muster point. Drills are the time to check that every teacher can open their house group page.
+  If a sign-in is interrupted (portal session expired), the page returns to the same house group
+  after signing in.
 - Relief staff cannot sign in (not in Entra) and are never asked to mark anything.
 
 Every mark is audited as now (`roll_call.marked` with entry, from, to, by), so cover arrangements
@@ -243,7 +247,7 @@ For the Risk and Compliance review:
 | Failure | What happens |
 |---|---|
 | SIS or Ready Workforce unreachable | Roll call uses the last successful sync and shows a warning with its age. The dashboard flags the failed sync. |
-| No sync for today yet | Depends on open question 1. |
+| No attendance marked today yet | Every enrolled student is listed, labelled "Morning roll not marked yet". |
 | House group without a matched teacher | The group is still listed; anyone with `Mark:RollCallGroup` can mark it. |
 | Network or power down at the muster point | Printed lists (print from the board, or a daily pre-print). |
 | Someone missing from all lists | Add by hand, as now. |
@@ -269,17 +273,17 @@ For the Risk and Compliance review:
 | 5 | Staff SMS, dashboard sync health, operator docs, privacy summary | late Jan |
 | Pilot | One campus, chosen in January, with a live drill in Term 1 | Feb |
 
-## Open questions
+## Resolved
 
-1. **Before the morning roll is marked**, should the roll call list **every enrolled student**
-   at the campus (safer: nobody missed, but absentees appear) or **nobody** until the roll is
-   marked? Recommended: every enrolled student, labelled "Morning roll not marked yet".
-2. **Relief staff clock-out:** how does Ready Workforce show a clock-out (a second clocking, a
+- **Before the morning roll is marked:** list every enrolled student, labelled
+  "Morning roll not marked yet".
+- **Teacher sign-in:** normal Entra sign-in with MFA; no long-lived sessions or QR shortcuts.
+- **Permanent staff:** all are rostered in Ready Workforce, including office staff.
+
+## Open questions (waiting on vendors)
+
+1. **Relief staff clock-out:** how does Ready Workforce show a clock-out (a second clocking, a
    work code)? Needs one sample from the UAT server.
-3. **Teacher sign-in at the muster point:** is a long-lived sign-in on staff phones acceptable,
-   or should house group pages also work from a printed QR code that a signed-in phone opens?
-4. **SEQTA to Synergetic sync:** confirm timing with Tes.
-5. **Permanent staff without roster shifts:** are all permanent staff rostered in Ready Workforce,
-   or are some (for example office staff) only on a contract with standard hours?
-6. **Ready Workforce scopes:** can ReadyTech issue a client with read scopes only, ideally
+2. **SEQTA to Synergetic sync:** confirm timing with Tes.
+3. **Ready Workforce scopes:** can ReadyTech issue a client with read scopes only, ideally
    without payroll access?
