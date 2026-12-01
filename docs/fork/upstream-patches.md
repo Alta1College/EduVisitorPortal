@@ -35,8 +35,8 @@ upstream merges can be reviewed quickly. New files added by the fork are not lis
 | `backend/lang/{en,de,fr,cs}.json` | Two missing upstream plurals (`:count Stunde…`, `:count Treffer…`) | German showed on the check-in/out board | 9 | Yes |
 | `backend/tests/Feature/Portal/CheckInOutBoardTest.php` | Two assertions use `trans_choice()` instead of literal German "Treffer" | The plural is now translated | 9 | Yes |
 | `backend/database/migrations/0000_01_01_000000_create_sites_table.php` | Default site timezone from `config('app.timezone')` | Remove hard-coded `Europe/Berlin` (new installs) | 9 | Yes |
-| `backend/config/app.php`, `backend/config/branding.php` | Default `APP_NAME`/`BRANDING_NAME` and monitor heading "Edu Visitor Portal" | Product name (still overridable by env) | Rename | No |
-| `backend/.env.example`, `docker-compose.{demo,prod,sso-test}.yml` | Default app and branding name "Edu Visitor Portal" | Product name | Rename | No |
+| `backend/config/app.php`, `backend/config/branding.php` | Default `APP_NAME`/`BRANDING_NAME` and monitor heading: "Edu Visitor Portal", then the working name "VaMP" | Product name (still overridable by env) | Rename | No |
+| `backend/.env.example`, `backend/.env.production.example`, `docker-compose.{demo,prod,sso-test}.yml`, `start/stop/update` scripts, `.github/ISSUE_TEMPLATE/question.yml`, release title in `.github/workflows/docker-image.yml` | Default app and branding name: "Edu Visitor Portal", then "VaMP" | Product name | Rename | No |
 | `backend/lang/{en,de,fr,cs}.json` | Product name in the SSO two-factor note (values only) | Product name | Rename | No |
 | `README.md` | Rewritten for Edu Visitor Portal: features, screenshots, upstream attribution, second copyright line | Product documentation for the fork | Rename | No |
 | `README.de.md` | Removed | The German readme described upstream only and was no longer maintained | Rename | No |
@@ -112,3 +112,5 @@ upstream merges can be reviewed quickly. New files added by the fork are not lis
 | `backend/pint.json` | `header_comment` rule removed | It enforces one fixed copyright header, which fork files cannot carry (CLAUDE.md rule 8); CI now checks the SPDX licence line instead | Release setup | No |
 | `.github/workflows/laravel.yml` | Licence header check step after Pint | Replaces the removed Pint rule | Release setup | No |
 | `.github/workflows/sso-e2e.yml` | Frees runner disk space before building; cancels superseded runs | The Gotenberg pull ran out of disk on GitHub's runner | Release setup | Could offer |
+| `backend/resources/views/filament/sidebar-footer.blade.php` | "About" link above the user box, to the fork's About page (`App\Filament\Pages\About`) | Name, version, licence and attribution in the admin area | Branding | No |
+| `backend/composer.lock`, `backend/public/{css,js}/filament/**` | Filament 5.12.0 → 5.12.3 (published assets refreshed by `filament:upgrade`) | Security advisories GHSA-qvqf-qc49-v7f8, GHSA-qv43-q4qj-j3gv, GHSA-fr8x-76r5-v8vj (fixed in 5.12.1) | Security | Superseded by upstream when it updates |
