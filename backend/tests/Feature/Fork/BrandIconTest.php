@@ -27,7 +27,7 @@ class BrandIconTest extends TestCase
             $this->assertFileExists(public_path($file));
         }
 
-        $this->assertSame('Edu Visitor Portal', json_decode((string) file_get_contents(public_path('site.webmanifest')), true)['name']);
+        $this->assertSame('VaMP', json_decode((string) file_get_contents(public_path('site.webmanifest')), true)['name']);
     }
 
     public function test_the_portal_header_shows_only_the_logo(): void

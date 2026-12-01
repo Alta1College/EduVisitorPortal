@@ -20,7 +20,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Edu Visitor Portal'),
+    'name' => env('APP_NAME', 'VaMP'),
 
     /*
     |--------------------------------------------------------------------------
