@@ -1,0 +1,285 @@
+<!--
+SPDX-FileCopyrightText: 2026 Simon Grant
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+# Students and staff in emergency roll calls
+
+Status: **design, for review**. Branch `feature/sis-workforce-roll-call`. Target release v1.1.0.
+
+Today a roll call lists **visitors** who are signed in, plus anyone a warden adds by hand
+([phase-9-emergency.md](phase-9-emergency.md)). This design adds the two largest groups on a
+school site:
+
+- **Students**, from the school's student information system (SIS). The first connector reads
+  **Synergetic**, which receives class rolls from SEQTA.
+- **Staff**, from the workforce system. The first connector reads **Ready Workforce**: rosters,
+  leave and relief-staff clock-ins.
+
+Everything is **off by default** and generic: a school without these systems uses CSV files or
+leaves the feature off. No school-specific values live in code.
+
+## Decisions taken
+
+| Topic | Decision |
+|---|---|
+| Student data | Read from the Synergetic database through read-only views. Teachers mark rolls in SEQTA, which syncs to Synergetic. |
+| Roll times | Students are marked twice a day (morning, afternoon). Attendance syncs every 15 minutes for an hour after each marking window. |
+| Late arrivals | Students who arrive late usually appear only in the afternoon roll. Known limitation; wardens can add people by hand. |
+| Absent students | Left off the roll call. |
+| Medical alerts | Not included. They stay in the SIS. |
+| Grouping | Students are grouped by **house group** (the class unit across campuses). |
+| Who marks students | The house group's teacher, on a phone at the muster point. If the teacher is away, any staff member signed in with roll call access at that site can mark the group (in practice an education assistant or the chaplain). |
+| Staff | Permanent staff: today's roster at the site, minus approved leave. Relief staff: Ready Workforce clock-ins at the site. Relief staff are not in Entra ID. |
+| Who marks staff | The site **warden** (usually a teacher). |
+| Drills | Students and staff are included in drills too. |
+| SMS | Never to students. To staff on site in a **real emergency** only. No parent messages. |
+| Sign-off | Risk and Compliance, and IT, before going live. |
+
+## How it fits together
+
+```
+ Synergetic (SQL Server)            Ready Workforce (REST API)
+   read-only views                     OAuth2 client credentials
+        │                                     │
+        ▼                                     ▼
+  StudentSource driver                 StaffSource driver
+  (synergetic_sql | csv | none)        (ready_workforce | csv | none)
+        │                                     │
+        └──────────────► sync jobs ◄──────────┘
+                (nightly lists, attendance and roster windows,
+                 one quick refresh when a roll call starts)
+                              │
+                              ▼
+             people tables (current day only, minimal fields)
+                              │
+                 roll call start: snapshot
+                              ▼
+        roll call entries: visitors + students + staff
+                              │
+      board (lead) ─ house group page (teacher) ─ staff page (warden) ─ print
+```
+
+The roll call never waits on a source. It always starts from the **last successful sync** and
+shows how old that data is. One quick refresh (10 seconds maximum) is tried when the roll call
+starts; if it fails, the roll call carries on with what it has.
+
+## Sources
+
+### Students: Synergetic database (driver `synergetic_sql`)
+
+The portal connects to SQL Server with a **read-only login that can only `SELECT` from three
+views**. IT creates the views from Synergetic's own tables; the view columns below are the
+contract, so a Synergetic upgrade only means updating the views.
+
+| View | Columns | Notes |
+|---|---|---|
+| `vp_students` | `student_id`, `first_name`, `preferred_name` (nullable), `last_name`, `year_level`, `campus_code`, `group_code` | Current, enrolled students only. |
+| `vp_groups` | `group_code`, `campus_code`, `group_name`, `teacher_email` (nullable) | House groups. `teacher_email` matches the teacher's Entra sign-in. |
+| `vp_attendance_today` | `student_id`, `session` (`AM`/`PM`), `status` (`present`/`absent`/`late`), `marked_at` | Today's marks only. |
+
+Nothing else is read: no date of birth, address, parents, medical or photo.
+
+Connection:
+
+- PHP needs Microsoft's SQL Server driver (`pdo_sqlsrv` plus the ODBC driver) in the image.
+  It is added to the production image only when the feature is built in. It does not affect
+  MariaDB.
+- Connection settings come from the environment (`SIS_DB_HOST`, `SIS_DB_PORT`,
+  `SIS_DB_DATABASE`, `SIS_DB_USERNAME`, `SIS_DB_PASSWORD`, `SIS_DB_ENCRYPT=true`). Secrets are
+  set the same way as other secrets and are never logged.
+- The connection is **encrypted** even on a private network. The firewall only allows the
+  portal's VM to reach the SQL Server port.
+- Queries have a short timeout and run outside any web request.
+
+Talking to the database directly may be outside what the vendor supports. The views keep that
+risk small; this needs to be noted in the sign-off.
+
+### Students: CSV (driver `csv`)
+
+The same three tables as CSV files in a folder the portal reads (for example dropped by a
+scheduled SIS export). Used by schools with a different SIS, and for tests and demos.
+
+### Staff: Ready Workforce (driver `ready_workforce`)
+
+Ready Workforce has a documented REST API (OpenAPI 3.1, version 1.26 at the time of writing).
+Sign-in is OAuth2 client credentials; the portal asks only for **read** scopes.
+
+| Need | Endpoint | Scope |
+|---|---|---|
+| Sites | `GET /locations` | `Organisation:Read` |
+| Staff list | `GET /employees` | `Employee:Read` |
+| Mobile numbers | `GET /employees/{id}/personal-details` (mobile only is kept) | `Employee:Read` |
+| Today's roster | `GET /time-and-attendance/roster-shifts` (filter by location and date) | `Roster:Read` |
+| Leave | `GET /time-and-attendance/leave-applications` (`LastModifiedSince` for changes) | `Employee:Read` |
+| Relief staff on site | `GET /time-and-attendance/clockings` (filter by location and time) | `Clocking:Read` |
+
+There is a UAT server with test data (`restapi.uat.zambion.com`), which development can use
+once ReadyTech issues test credentials.
+
+**Risk:** `Employee:Read` also covers payroll and payslip endpoints. The portal never calls
+them, the client secret is stored like other secrets, and responses are reduced to the fields
+in this document before anything is saved.
+
+### Staff: CSV (driver `csv`)
+
+`staff.csv` (id, names, site code, mobile) and `staff_today.csv` (id, site code, from, to) for
+schools without Ready Workforce, and for tests.
+
+## Who is on the roll call
+
+When a roll call starts at a site, the snapshot takes:
+
+1. **Visitors:** unchanged (everyone signed in).
+2. **Students:** students at that campus who are not marked absent in the **latest session
+   marked today**. Before the morning roll has been marked, see open question 1.
+3. **Staff:** permanent staff with a roster shift at that site that covers now, minus anyone
+   on approved leave now. Plus relief staff whose most recent clock-in today is at that site
+   and who have not clocked out (see open question 2).
+
+As now, the snapshot copies what wardens need (name, group, year level), so later syncs or
+departures never remove anyone from a running roll call. The roll call shows
+"Student attendance as of 09:10" and "Staff roster as of 09:00".
+
+## Mapping
+
+| Source value | Portal setting | Example |
+|---|---|---|
+| Synergetic campus code | Site setting **SIS campus code** | `NORTH` |
+| Ready Workforce location(s) | Site setting **Workforce location IDs** | `12, 14` |
+| House group teacher email | Matched to the portal user with that e-mail (Entra sign-in) | |
+
+A site without these settings gets no students or staff, so the feature can be piloted at one
+campus.
+
+## Sync schedule
+
+All times are in the site's timezone. Every run is recorded (start, end, counts, error code; no
+names) and shown in System health on the dashboard.
+
+| What | When (default, all configurable) |
+|---|---|
+| Students, house groups, staff list, mobile numbers | Nightly, after the backup |
+| Student attendance | Every 15 minutes during each **attendance window** (site setting, e.g. `08:45-09:45, 13:15-14:15`) |
+| Roster, leave, relief clock-ins | Every 15 minutes during **school hours** (site setting) |
+| Everything above | One quick refresh when a roll call starts (10 s maximum) |
+
+Because SEQTA syncs to Synergetic about hourly (to be confirmed with Tes), the attendance
+windows should start just after that sync.
+
+## Roll call screens
+
+- **Board (roll call lead):** tabs **Visitors / Students / Staff**. The Students tab shows each
+  house group with progress ("18 of 24 accounted") and opens the group. Counts and filters work
+  as now.
+- **House group page (teacher):** phone-first. The signed-in teacher sees their own groups first,
+  then all groups at the site. Each student has **Here / Left / Not yet**, like visitors. It
+  refreshes every 5 seconds, so two people marking the same group see each other's marks.
+- **Staff page (warden):** the same layout for staff. Wardens are a site setting (one or more
+  users). Without a warden the lead marks staff.
+- **Print:** one page per house group plus a staff page, with tick boxes, for power or network
+  failure.
+
+Access:
+
+- New permission **`Mark:RollCallGroup`**: open a running roll call at sites the user can see
+  and mark students and staff. Meant for teaching staff, education assistants and the chaplain.
+  Granted through a role that is given at Entra sign-in to members of a configured Entra group
+  (like host groups today). Starting and ending roll calls still needs `Run:RollCall`.
+- Teachers should be **signed in on their phones before an emergency**. Sign-in with MFA at the
+  muster point is slow (see open question 3).
+- Relief staff cannot sign in (not in Entra) and are never asked to mark anything.
+
+Every mark is audited as now (`roll_call.marked` with entry, from, to, by), so cover arrangements
+are visible afterwards.
+
+## Emergency messages
+
+- **Staff:** in a real emergency, staff on the snapshot with a mobile number get the same
+  emergency SMS as visitors, through MessagePort. Not in drills. Outcomes show on the Staff tab.
+- **Students:** never messaged.
+- **Visitors:** unchanged.
+- `emergency_notifications` gets a link to the new person rows; masking and retries work as now.
+
+## Data model
+
+New tables (names indicative):
+
+- `people_sources`: one row per source (students or staff), driver, last success, last error.
+- `people`: `type` (student or staff), `source_id`, `external_id`, `site_id`, `first_name`,
+  `last_name`, `group_code`, `year_level`, `mobile` (encrypted, staff only), `user_id` (when
+  matched), `is_active`, `synced_at`. Unique on source and external ID.
+- `people_groups`: `site_id`, `code`, `name`, `teacher_user_id`.
+- `people_presence`: `person_id`, `date`, `status` (present, absent, rostered, on leave,
+  clocked in), `as_of`. Only today's rows are kept.
+- `people_sync_runs`: run log, purged like other run logs.
+
+`roll_call_entries` gets `person_type` (visitor, student, staff), `person_id` and `group_name`.
+
+## Privacy and security
+
+For the Risk and Compliance review:
+
+| Data | Why | Who sees it | Kept |
+|---|---|---|---|
+| Student name, year level, house group | Account for students in an emergency | Staff with roll call access at that site | While enrolled. Removed by the nightly sync after they leave (7 days). |
+| Today's attendance (present or absent) | Leave absent students off | Same | Today only. |
+| Staff name, roster today, leave today (yes/no only), relief clock-in | Account for staff | Same | Today only (staff list while employed). |
+| Staff mobile | Emergency SMS | Never shown; masked on the board | While employed. Encrypted at rest. |
+| Roll call snapshots and marks | Record of the emergency or drill | Same | Visit retention period, as now. |
+
+- No medical, family, address, date of birth or photo data is read.
+- Leave type and reason are never stored; only "on leave now".
+- Names never appear in logs, sync runs, error messages or emails. The audit log stores entry IDs.
+- Connections are encrypted; credentials are secrets; the SQL login can only read the views; the
+  Ready Workforce client has read scopes only.
+- The whole feature is off until switched on (`PEOPLE_SOURCES_ENABLED=false`), and each site
+  only receives people once its mapping is set.
+- Development and automated tests use **made-up data only**. Real records are only used in the
+  pilot, after sign-off.
+
+## When things fail
+
+| Failure | What happens |
+|---|---|
+| SIS or Ready Workforce unreachable | Roll call uses the last successful sync and shows a warning with its age. The dashboard flags the failed sync. |
+| No sync for today yet | Depends on open question 1. |
+| House group without a matched teacher | The group is still listed; anyone with `Mark:RollCallGroup` can mark it. |
+| Network or power down at the muster point | Printed lists (print from the board, or a daily pre-print). |
+| Someone missing from all lists | Add by hand, as now. |
+
+## Testing
+
+- Fake drivers and fixtures for every source; all automated tests use made-up people.
+- The Synergetic driver is tested against a SQL Server container in local development with the
+  three views and fixture rows. CI covers the mapping logic with fakes.
+- The Ready Workforce driver is tested against recorded responses based on the OpenAPI examples,
+  and once against the UAT server when test credentials exist.
+- Load: a roll call with 1,500 students and 200 staff must start in under 2 seconds and the
+  board must refresh in under 300 ms.
+
+## Delivery plan
+
+| PR | Content | Target |
+|---|---|---|
+| 1 | Tables, source interfaces, CSV drivers, site settings, sync runs, feature switch | mid Dec |
+| 2 | Synergetic SQL driver, image driver, view contract docs for IT | early Jan |
+| 3 | Ready Workforce driver (roster, leave, clock-ins, mobiles) | early Jan |
+| 4 | Roll call: snapshot of students and staff, board tabs, house group and staff pages, print | mid Jan |
+| 5 | Staff SMS, dashboard sync health, operator docs, privacy summary | late Jan |
+| Pilot | One campus, chosen in January, with a live drill in Term 1 | Feb |
+
+## Open questions
+
+1. **Before the morning roll is marked**, should the roll call list **every enrolled student**
+   at the campus (safer: nobody missed, but absentees appear) or **nobody** until the roll is
+   marked? Recommended: every enrolled student, labelled "Morning roll not marked yet".
+2. **Relief staff clock-out:** how does Ready Workforce show a clock-out (a second clocking, a
+   work code)? Needs one sample from the UAT server.
+3. **Teacher sign-in at the muster point:** is a long-lived sign-in on staff phones acceptable,
+   or should house group pages also work from a printed QR code that a signed-in phone opens?
+4. **SEQTA to Synergetic sync:** confirm timing with Tes.
+5. **Permanent staff without roster shifts:** are all permanent staff rostered in Ready Workforce,
+   or are some (for example office staff) only on a contract with standard hours?
+6. **Ready Workforce scopes:** can ReadyTech issue a client with read scopes only, ideally
+   without payroll access?
