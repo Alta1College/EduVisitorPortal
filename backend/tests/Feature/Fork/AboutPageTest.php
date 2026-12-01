@@ -42,7 +42,9 @@ class AboutPageTest extends TestCase
             ->assertSee(__('Besucher und Sammelplatz: eingeladen und erfasst'))
             ->assertSee('GPL-3.0-or-later')
             ->assertSeeHtml('href="'.config('release.source_url').'"')
-            ->assertSeeHtml('href="https://github.com/P0etInc0de/VisitorPortal"')
+            ->assertSee('github.com/Alta1College/EduVisitorPortal')
+            ->assertDontSeeHtml('href="https://github.com/P0etInc0de/VisitorPortal"')
+            ->assertSee(__('Entwickelt von Simon Grant als Fork von VisitorPortal von Jonathan Läpple und den VisitorPortal-Mitwirkenden.'))
             ->assertSeeHtml(asset('favicon.svg'));
     }
 
@@ -60,6 +62,17 @@ class AboutPageTest extends TestCase
         Livewire::actingAs($this->admin())->test(About::class)
             ->assertSee('Visitors &amp; Muster Point: invited in, and accounted for', false)
             ->assertSee('Version '.config('release.version'));
+    }
+
+    public function test_it_explains_the_purpose_and_the_emergency_features(): void
+    {
+        app()->setLocale('en');
+
+        Livewire::actingAs($this->admin())->test(About::class)
+            ->assertSee('especially multi-campus schools and small school systems')
+            ->assertSee('Emergencies and evacuation')
+            ->assertSee('A roll call for an evacuation or a drill starts with one tap')
+            ->assertSee('does not replace them');
     }
 
     public function test_admins_see_it_and_the_sidebar_link(): void

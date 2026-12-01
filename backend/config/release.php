@@ -30,6 +30,4 @@ return [
     // Where the source code of this version is published (GPL-3.0-or-later).
     'source_url' => env('APP_SOURCE_URL', 'https://github.com/Alta1College/EduVisitorPortal'),
 
-    'upstream_url' => 'https://github.com/P0etInc0de/VisitorPortal',
-
 ];

@@ -1367,5 +1367,18 @@
     "Freie Software unter der GNU General Public License, Version 3 oder neuer (GPL-3.0-or-later).": "Free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later).",
     "Lizenztext": "Licence text",
     "Quellcode": "Source code",
-    "Entwickelt von Simon Grant als Fork von VisitorPortal von Jonathan Läpple und den VisitorPortal-Mitwirkenden.": "Developed by Simon Grant as a fork of VisitorPortal by Jonathan Läpple and the VisitorPortal contributors."
+    "Entwickelt von Simon Grant als Fork von VisitorPortal von Jonathan Läpple und den VisitorPortal-Mitwirkenden.": "Developed by Simon Grant as a fork of VisitorPortal by Jonathan Läpple and the VisitorPortal contributors.",
+    "Eine quelloffene, umfangreiche Plattform für Besucherverwaltung und Anwesenheitskontrollen in Notfällen für Schulen, besonders für Schulen mit mehreren Standorten und kleine Schulverbünde, für die kommerzielle Mehrstandortsysteme oft zu teuer sind. Sie läuft auf der eigenen Infrastruktur der Schule, sodass die Daten der Besucher unter ihrer Kontrolle bleiben.": "An open-source, fully featured visitor management and emergency roll call platform for schools, especially multi-campus schools and small school systems, for which commercial multi-site systems are often cost-prohibitive. It runs on the school's own infrastructure, so visitor data stays under the school's control.",
+    "Was es kann": "What it does",
+    "Besucher melden sich an einem Kiosk oder per QR-Code auf dem eigenen Telefon an und melden sich selbst wieder ab.": "Visitors sign in at a kiosk or with a QR code on their own phone, and sign themselves out.",
+    "Prüfung von Nachweisen zum Kinderschutz und anderer Nachweise (z. B. Arbeitserlaubnis für die Arbeit mit Kindern) vor dem Zutritt.": "Child-safety and other credential checks (for example working-with-children checks) before entry.",
+    "Gedruckte Besucherausweise und Benachrichtigung der Gastgeber per E-Mail oder Microsoft Teams.": "Printed visitor badges, and host notifications by e-mail or Microsoft Teams.",
+    "Mehrere Standorte in einer Installation, mit Einstellungen pro Standort.": "Several campuses in one installation, with settings per site.",
+    "Datenschutz von Anfang an: Audit-Protokoll, Aufbewahrungsfristen und rollenbasierter Zugriff.": "Privacy built in: an audit log, data retention periods and role-based access.",
+    "Notfälle und Evakuierung": "Emergencies and evacuation",
+    "Empfang und Wardens sehen jederzeit, wer auf dem Gelände ist.": "Reception and wardens can see who is on site at any moment.",
+    "Eine Anwesenheitskontrolle für eine Evakuierung oder Übung startet mit einem Tippen und listet alle Angemeldeten; Wardens erfassen die Personen am Sammelplatz auf ihrem Telefon.": "A roll call for an evacuation or a drill starts with one tap and lists everyone signed in; wardens mark people off at the muster point on their phones.",
+    "Notfall-SMS und -E-Mail an alle auf dem Gelände, mit Zustellstatus in der Anwesenheitskontrolle.": "Emergency SMS and e-mail to everyone on site, with delivery shown on the roll call.",
+    "Gedruckte Listen bei Strom- oder Netzausfall und ein Bericht über jede Anwesenheitskontrolle.": "Printed lists for power or network failures, and a report of every roll call.",
+    "Unterstützt die Notfall- und Evakuierungsverfahren der Schule, ersetzt sie aber nicht. Übungen sind die Gelegenheit, den Ablauf mit allen Beteiligten zu testen.": "It supports the school's emergency and evacuation procedures but does not replace them. Drills are the time to test the process with everyone involved."
 }

@@ -49,7 +49,6 @@ class About extends Page
             'series' => (string) config('release.series'),
             'releaseTitle' => (string) config('release.title'),
             'sourceUrl' => (string) config('release.source_url'),
-            'upstreamUrl' => (string) config('release.upstream_url'),
         ];
     }
 }
