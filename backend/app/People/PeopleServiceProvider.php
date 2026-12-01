@@ -9,6 +9,7 @@
 namespace App\People;
 
 use App\People\Console\SyncPeople;
+use App\People\Sources\Sql\SqlViewStudentSource;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -18,6 +19,33 @@ use Illuminate\Support\ServiceProvider;
  */
 class PeopleServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // The SIS connection lives here rather than in config/database.php (an upstream file).
+        $name = 'database.connections.'.SqlViewStudentSource::CONNECTION;
+
+        if (config($name) === null) {
+            $sis = (array) config('people.sis');
+            config([$name => [
+                'driver' => 'sqlsrv',
+                'host' => $sis['host'] ?? null,
+                'port' => $sis['port'] ?? 1433,
+                'database' => $sis['database'] ?? null,
+                'username' => $sis['username'] ?? null,
+                'password' => $sis['password'] ?? null,
+                'charset' => 'utf8',
+                'prefix' => '',
+                'prefix_indexes' => true,
+                'encrypt' => ($sis['encrypt'] ?? true) ? 'yes' : 'no',
+                'trust_server_certificate' => ($sis['trust_server_certificate'] ?? false) ? 'true' : 'false',
+                'login_timeout' => $sis['login_timeout'] ?? 10,
+                'options' => defined('PDO::SQLSRV_ATTR_QUERY_TIMEOUT')
+                    ? [\PDO::SQLSRV_ATTR_QUERY_TIMEOUT => (int) ($sis['query_timeout'] ?? 30)]
+                    : [],
+            ]]);
+        }
+    }
+
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {

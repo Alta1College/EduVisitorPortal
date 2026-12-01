@@ -8,6 +8,7 @@
 
 namespace App\People\Sources\Csv;
 
+use App\People\Sources\Rows;
 use App\People\Sources\StaffRecord;
 use App\People\Sources\StaffShiftRecord;
 use App\People\Sources\StaffSource;
@@ -37,20 +38,7 @@ final class CsvStaffSource implements StaffSource
      */
     public function staff(): array
     {
-        $this->skipped = 0;
-        $records = [];
-
-        foreach ($this->files->rows('staff.csv', ['staff_id', 'first_name', 'last_name', 'mobile']) as $row) {
-            if (! $this->valid($row['staff_id'], 64) || ! $this->valid($row['first_name'], 191) || mb_strlen($row['last_name']) > 191 || mb_strlen($row['mobile']) > 40) {
-                $this->skipped++;
-
-                continue;
-            }
-
-            $records[] = new StaffRecord($row['staff_id'], $row['first_name'], CsvFile::nullable($row['last_name']), CsvFile::nullable($row['mobile']));
-        }
-
-        return $records;
+        return $this->read('staff.csv', ['staff_id', 'first_name', 'last_name', 'mobile'], Rows::staff(...));
     }
 
     /**
@@ -58,30 +46,35 @@ final class CsvStaffSource implements StaffSource
      */
     public function today(): array
     {
+        $timezone = (string) config('app.timezone');
+
+        return $this->read('staff_today.csv', ['staff_id', 'location_id', 'kind', 'starts_at', 'ends_at'], fn (array $row) => Rows::shift($row, $timezone));
+    }
+
+    /**
+     * @template T
+     *
+     * @param  list<string>  $columns
+     * @param  callable(array<string, string>): (T|null)  $make
+     * @return list<T>
+     */
+    private function read(string $file, array $columns, callable $make): array
+    {
         $this->skipped = 0;
         $records = [];
-        $kinds = [StaffShiftRecord::ROSTERED, StaffShiftRecord::RELIEF];
 
-        foreach ($this->files->rows('staff_today.csv', ['staff_id', 'location_id', 'kind', 'starts_at', 'ends_at']) as $row) {
-            $kind = strtolower($row['kind']);
-            $startsAt = CsvFile::time($row['starts_at']);
-            $endsAt = CsvFile::time($row['ends_at']);
+        foreach ($this->files->rows($file, $columns) as $row) {
+            $record = $make($row);
 
-            if (! $this->valid($row['staff_id'], 64) || ! $this->valid($row['location_id'], 64) || ! in_array($kind, $kinds, true)
-                || $startsAt === null || ($row['ends_at'] !== '' && $endsAt === null)) {
+            if ($record === null) {
                 $this->skipped++;
 
                 continue;
             }
 
-            $records[] = new StaffShiftRecord($row['staff_id'], $row['location_id'], $kind, $startsAt, $endsAt);
+            $records[] = $record;
         }
 
         return $records;
-    }
-
-    private function valid(string $value, int $max): bool
-    {
-        return $value !== '' && mb_strlen($value) <= $max;
     }
 }

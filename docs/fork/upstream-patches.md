@@ -31,6 +31,7 @@ upstream merges can be reviewed quickly. New files added by the fork are not lis
 | `kiosks`, `visitor_types` tables (migration, no file edit) | Additive `kiosks.badge_printer_id`, `visitor_types.print_badge` | Which printer a kiosk uses; which types get a badge | 8 | No |
 | `backend/bootstrap/providers.php` | Register `EmergencyServiceProvider` | Register, roll calls, automatic sign-out | 9 | No |
 | `backend/bootstrap/providers.php` | Register `PeopleServiceProvider` | Students and staff for roll calls (`docs/fork/sis-workforce-roll-call.md`) | v1.1 | No |
+| `docker/app/Dockerfile`, `docker/apache/Dockerfile` | Optional `WITH_SQLSRV` build argument (Microsoft ODBC driver 18 and `pdo_sqlsrv`), off by default | SQL Server connector for the student information system | v1.1 | No |
 | `backend/app/Support/VisitorPortalPermissions.php` | Merge `ForkPermissions::RECEPTIONIST` into the receptionist role (one statement) | Receptionists run roll calls | 9 | No |
 | `backend/resources/views/layouts/navigation.blade.php` | "On site now" link (desktop and mobile), shown with `Run:RollCall` | Reach the register and roll calls | 9 | No |
 | `backend/lang/{en,de,fr,cs}.json` | Two missing upstream plurals (`:count Stunde…`, `:count Treffer…`) | German showed on the check-in/out board | 9 | Yes |
