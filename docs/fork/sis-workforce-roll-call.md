@@ -107,11 +107,11 @@ Sign-in is OAuth2 client credentials; the portal asks only for **read** scopes.
 
 | Need | Endpoint | Scope |
 |---|---|---|
-| Sites | `GET /locations` | `Organisation:Read` |
+| Sites (setup only, `visitorportal:people:workforce-locations`) | `GET /locations` | `Organisation:Read` (optional) |
 | Staff list | `GET /employees` | `Employee:Read` |
 | Mobile numbers | `GET /employees/{id}/personal-details` (mobile only is kept) | `Employee:Read` |
 | Today's roster | `GET /time-and-attendance/roster-shifts` (filter by location and date) | `Roster:Read` |
-| Leave | `GET /time-and-attendance/leave-applications` (`LastModifiedSince` for changes) | `Employee:Read` |
+| Leave | `GET /time-and-attendance/leave-applications` (today) | `Employee:Read` |
 | Relief staff on site | `GET /time-and-attendance/clockings` (filter by location and time) | `Clocking:Read` |
 
 There is a UAT server with test data (`restapi.uat.zambion.com`), which development can use
@@ -180,7 +180,7 @@ Server environment (defaults in `config/people.php`):
 |---|---|---|
 | `PEOPLE_SOURCES_ENABLED` | `false` | Switches the whole feature on. Nothing is synced or scheduled while off. |
 | `PEOPLE_STUDENTS_DRIVER` | `none` | `csv` or `synergetic_sql` (SQL Server views; setup in [sis-sql-views.md](sis-sql-views.md), with the `SIS_DB_*` variables). |
-| `PEOPLE_STAFF_DRIVER` | `none` | `csv` (PR 1); `ready_workforce` follows in PR 3. |
+| `PEOPLE_STAFF_DRIVER` | `none` | `csv` or `ready_workforce` (setup in [ready-workforce.md](ready-workforce.md), with the `READY_WORKFORCE_*` variables). |
 | `PEOPLE_CSV_PATH` | `storage/app/people` | Folder the CSV drivers read. |
 | `PEOPLE_CSV_MAX_BYTES` | 10 MB | Largest CSV file accepted. |
 | `PEOPLE_NIGHTLY_SYNC_AT` | `02:30` | Nightly list sync (application timezone). |
@@ -339,8 +339,9 @@ For the Risk and Compliance review:
 
 ## Open questions (waiting on vendors)
 
-1. **Relief staff clock-out:** how does Ready Workforce show a clock-out (a second clocking, a
-   work code)? Needs one sample from the UAT server.
+1. **Relief staff clock-out:** the driver assumes clockings alternate in and out (odd number:
+   still on site). Confirm with one sample from the UAT server, or with ReadyTech, whether a
+   work code marks in and out instead.
 2. **SEQTA to Synergetic sync:** confirm timing with Tes.
 3. **Ready Workforce scopes:** can ReadyTech issue a client with read scopes only, ideally
    without payroll access?

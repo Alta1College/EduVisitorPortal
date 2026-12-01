@@ -38,8 +38,23 @@ return [
         'query_timeout' => (int) env('SIS_DB_QUERY_TIMEOUT', 30),
     ],
 
-    // none | csv
+    // none | csv | ready_workforce
     'staff_driver' => env('PEOPLE_STAFF_DRIVER', 'none'),
+
+    // ready_workforce: OAuth2 client credentials with read scopes only (Employee:Read,
+    // Roster:Read, Clocking:Read). Ask ReadyTech for a client without payroll access if possible.
+    'workforce' => [
+        'base_url' => env('READY_WORKFORCE_URL', 'https://restapi.zambion.com'),
+        'client_id' => env('READY_WORKFORCE_CLIENT_ID'),
+        'client_secret' => env('READY_WORKFORCE_CLIENT_SECRET'),
+        'scopes' => env('READY_WORKFORCE_SCOPES', 'Employee:Read Roster:Read Clocking:Read'),
+        // Ready Workforce times carry no offset; they are in the organisation's local time.
+        'timezone' => env('READY_WORKFORCE_TIMEZONE'),
+        // Read each employee's mobile number (one request per employee, nightly).
+        'mobile_numbers' => (bool) env('READY_WORKFORCE_MOBILE_NUMBERS', true),
+        'page_size' => (int) env('READY_WORKFORCE_PAGE_SIZE', 200),
+        'timeout' => (int) env('READY_WORKFORCE_TIMEOUT', 20),
+    ],
 
     'csv' => [
         // Folder with students.csv, groups.csv, attendance_today.csv, staff.csv, staff_today.csv.
