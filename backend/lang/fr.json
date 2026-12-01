@@ -1358,5 +1358,14 @@
     "Wir haben einen Code an :email gesendet. Bitte hier eingeben:": "Nous avons envoyé un code à :email. Veuillez le saisir ici :",
     "Echter Notfall": "Urgence réelle",
     "Echter Notfall? Die Übung wird beendet und eine Notfall-Anwesenheitskontrolle mit allen aktuell angemeldeten Personen gestartet. Bereits erfasste Personen bleiben erfasst.": "Urgence réelle ? L’exercice se termine et un appel d’urgence démarre avec toutes les personnes actuellement enregistrées. Les personnes déjà pointées le restent.",
-    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "Pour ce site : vide reprend les adresses de l’organisation ; saisissez « none » pour que ce site ne reçoive aucun rapport."
+    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "Pour ce site : vide reprend les adresses de l’organisation ; saisissez « none » pour que ce site ne reçoive aucun rapport.",
+    "Über": "À propos",
+    "Über :name": "À propos de :name",
+    "Besucher und Sammelplatz: eingeladen und erfasst": "Visiteurs et point de rassemblement : invités, et comptés",
+    "Version :version": "Version :version",
+    ":series „:title“": ":series « :title »",
+    "Freie Software unter der GNU General Public License, Version 3 oder neuer (GPL-3.0-or-later).": "Logiciel libre sous licence publique générale GNU, version 3 ou ultérieure (GPL-3.0-or-later).",
+    "Lizenztext": "Texte de la licence",
+    "Quellcode": "Code source",
+    "Entwickelt von Simon Grant als Fork von VisitorPortal von Jonathan Läpple und den VisitorPortal-Mitwirkenden.": "Développé par Simon Grant à partir de VisitorPortal de Jonathan Läpple et des contributeurs de VisitorPortal."
 }

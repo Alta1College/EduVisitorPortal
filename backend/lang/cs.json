@@ -1358,5 +1358,14 @@
     "Wir haben einen Code an :email gesendet. Bitte hier eingeben:": "Poslali jsme kód na :email. Zadejte ho prosím zde:",
     "Echter Notfall": "Skutečná mimořádná událost",
     "Echter Notfall? Die Übung wird beendet und eine Notfall-Anwesenheitskontrolle mit allen aktuell angemeldeten Personen gestartet. Bereits erfasste Personen bleiben erfasst.": "Skutečná mimořádná událost? Cvičení skončí a spustí se nouzová kontrola přítomnosti se všemi aktuálně přihlášenými osobami. Již označené osoby zůstanou označené.",
-    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "Pro toto místo: prázdné pole převezme adresy organizace; zadejte „none“, aby toto místo nedostávalo žádnou zprávu."
+    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "Pro toto místo: prázdné pole převezme adresy organizace; zadejte „none“, aby toto místo nedostávalo žádnou zprávu.",
+    "Über": "O aplikaci",
+    "Über :name": "O aplikaci :name",
+    "Besucher und Sammelplatz: eingeladen und erfasst": "Návštěvníci a shromaždiště: pozvaní a evidovaní",
+    "Version :version": "Verze :version",
+    ":series „:title“": ":series „:title“",
+    "Freie Software unter der GNU General Public License, Version 3 oder neuer (GPL-3.0-or-later).": "Svobodný software pod licencí GNU General Public License verze 3 nebo novější (GPL-3.0-or-later).",
+    "Lizenztext": "Text licence",
+    "Quellcode": "Zdrojový kód",
+    "Entwickelt von Simon Grant als Fork von VisitorPortal von Jonathan Läpple und den VisitorPortal-Mitwirkenden.": "Vyvíjí Simon Grant jako fork projektu VisitorPortal od Jonathana Läppleho a přispěvatelů VisitorPortal."
 }

@@ -1358,5 +1358,14 @@
     "Wir haben einen Code an :email gesendet. Bitte hier eingeben:": "Wir haben einen Code an :email gesendet. Bitte hier eingeben:",
     "Echter Notfall": "Echter Notfall",
     "Echter Notfall? Die Übung wird beendet und eine Notfall-Anwesenheitskontrolle mit allen aktuell angemeldeten Personen gestartet. Bereits erfasste Personen bleiben erfasst.": "Echter Notfall? Die Übung wird beendet und eine Notfall-Anwesenheitskontrolle mit allen aktuell angemeldeten Personen gestartet. Bereits erfasste Personen bleiben erfasst.",
-    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält."
+    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.",
+    "Über": "Über",
+    "Über :name": "Über :name",
+    "Besucher und Sammelplatz: eingeladen und erfasst": "Besucher und Sammelplatz: eingeladen und erfasst",
+    "Version :version": "Version :version",
+    ":series „:title“": ":series „:title“",
+    "Freie Software unter der GNU General Public License, Version 3 oder neuer (GPL-3.0-or-later).": "Freie Software unter der GNU General Public License, Version 3 oder neuer (GPL-3.0-or-later).",
+    "Lizenztext": "Lizenztext",
+    "Quellcode": "Quellcode",
+    "Entwickelt von Simon Grant als Fork von VisitorPortal von Jonathan Läpple und den VisitorPortal-Mitwirkenden.": "Entwickelt von Simon Grant als Fork von VisitorPortal von Jonathan Läpple und den VisitorPortal-Mitwirkenden."
 }

@@ -1358,5 +1358,14 @@
     "Wir haben einen Code an :email gesendet. Bitte hier eingeben:": "We’ve sent a code to :email. Please enter it here:",
     "Echter Notfall": "Real emergency",
     "Echter Notfall? Die Übung wird beendet und eine Notfall-Anwesenheitskontrolle mit allen aktuell angemeldeten Personen gestartet. Bereits erfasste Personen bleiben erfasst.": "Real emergency? The drill ends and an emergency roll call starts with everyone signed in now. People already marked keep their marks.",
-    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "For this site: empty uses the organisation's addresses; enter “none” so this site gets no report."
+    "Für diesen Standort: leer übernimmt die Adressen der Organisation; „none“ eingeben, damit dieser Standort keinen Bericht erhält.": "For this site: empty uses the organisation's addresses; enter “none” so this site gets no report.",
+    "Über": "About",
+    "Über :name": "About :name",
+    "Besucher und Sammelplatz: eingeladen und erfasst": "Visitors & Muster Point: invited in, and accounted for",
+    "Version :version": "Version :version",
+    ":series „:title“": ":series “:title”",
+    "Freie Software unter der GNU General Public License, Version 3 oder neuer (GPL-3.0-or-later).": "Free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later).",
+    "Lizenztext": "Licence text",
+    "Quellcode": "Source code",
+    "Entwickelt von Simon Grant als Fork von VisitorPortal von Jonathan Läpple und den VisitorPortal-Mitwirkenden.": "Developed by Simon Grant as a fork of VisitorPortal by Jonathan Läpple and the VisitorPortal contributors."
 }
