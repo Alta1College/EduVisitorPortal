@@ -38,8 +38,9 @@ class PeopleSources
             'csv' => new CsvStudentSource($this->csv()),
             'synergetic_sql' => new SqlViewStudentSource(
                 DB::connection(SqlViewStudentSource::CONNECTION),
-                preg_match('/^[A-Za-z0-9_]*$/', (string) config('people.sis.schema')) === 1 ? (string) config('people.sis.schema') : 'dbo',
+                self::identifier((string) config('people.sis.schema'), 'dbo'),
                 (string) (config('people.sis.timezone') ?: config('app.timezone')),
+                self::identifier((string) config('people.sis.view_prefix'), ''),
             ),
             default => null,
         };
@@ -101,5 +102,14 @@ class PeopleSources
     private function csv(): CsvFile
     {
         return new CsvFile((string) config('people.csv.path'), (int) config('people.csv.max_bytes'));
+    }
+
+    /**
+     * A schema or view-name prefix from the environment, used inside SQL: letters, digits and _
+     * only, otherwise the fallback.
+     */
+    private static function identifier(string $value, string $fallback): string
+    {
+        return preg_match('/^[A-Za-z0-9_]*$/', $value) === 1 ? $value : $fallback;
     }
 }

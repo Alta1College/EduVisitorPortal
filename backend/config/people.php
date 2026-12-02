@@ -32,6 +32,9 @@ return [
         'trust_server_certificate' => (bool) env('SIS_DB_TRUST_SERVER_CERTIFICATE', false),
         // Schema holding the views ('' for none).
         'schema' => env('SIS_DB_SCHEMA', 'dbo'),
+        // Put before each view name (vp_students becomes <prefix>vp_students), for databases
+        // whose rules only allow new objects with a given prefix. Letters, digits and _ only.
+        'view_prefix' => env('SIS_DB_VIEW_PREFIX', ''),
         // Times without an offset in the views are read in this timezone (default APP_TIMEZONE).
         'timezone' => env('SIS_DB_TIMEZONE'),
         'login_timeout' => (int) env('SIS_DB_LOGIN_TIMEOUT', 10),
