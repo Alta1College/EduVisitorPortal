@@ -314,9 +314,9 @@ class PeopleRollCallTest extends TestCase
         PersonGroup::query()->create(['site_id' => $this->site->getKey(), 'code' => '_none', 'name' => 'Odd code']);
         PersonGroup::query()->create(['site_id' => $this->site->getKey(), 'code' => 'RED2', 'name' => 'Red 8']); // same name as RED
         $this->student('S5', 'Ivy', '7 RÖT/2');
-        $this->student('S6', 'Jo', '_none');
+        $this->student('S6', 'Joskel', '_none');
         $this->student('S7', 'Kit', 'RED2');
-        $this->student('S8', 'Lu', 'BLUE');
+        $this->student('S8', 'Lumbra', 'BLUE');
         Person::query()->where('external_id', 'S8')->update(['group_code' => null]);
 
         $rollCall = $this->start();
@@ -330,9 +330,9 @@ class PeopleRollCallTest extends TestCase
 
         // A real group coded "_none" and the students without a group stay apart.
         $this->actingAs($this->teacher)->get(route('reception.roll-calls.group', [$rollCall, RollCallGroupPage::routeKey('_none')]))->assertOk()
-            ->assertSee('Jo')->assertDontSee('Lu');
+            ->assertSee('Joskel')->assertDontSee('Lumbra');
         $this->actingAs($this->teacher)->get(route('reception.roll-calls.group', [$rollCall, RollCallGroupPage::NO_GROUP]))->assertOk()
-            ->assertSee('Lu')->assertDontSee('Jo');
+            ->assertSee('Lumbra')->assertDontSee('Joskel');
 
         $this->actingAs($this->teacher)->get('/reception/roll-calls/'.$rollCall->getKey().'/groups/RED')->assertNotFound();
         $this->actingAs($this->teacher)->get(route('reception.roll-calls.print', [$rollCall, 'group' => 'abc']))->assertNotFound();
