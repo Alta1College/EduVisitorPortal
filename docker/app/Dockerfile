@@ -28,6 +28,22 @@ RUN a2enmod rewrite headers \
         zip \
     && rm -rf /var/lib/apt/lists/*
 
+# Fork: optional SQL Server driver for the student information system connector
+# (docs/fork/sis-workforce-roll-call.md). Off by default: it adds Microsoft's ODBC driver, whose
+# licence (EULA) is accepted by building with --build-arg WITH_SQLSRV=true.
+ARG WITH_SQLSRV=false
+RUN if [ "$WITH_SQLSRV" = "true" ]; then \
+        . /etc/os-release \
+        && curl -fsSL -o /tmp/packages-microsoft-prod.deb "https://packages.microsoft.com/config/debian/${VERSION_ID}/packages-microsoft-prod.deb" \
+        && dpkg -i /tmp/packages-microsoft-prod.deb \
+        && rm /tmp/packages-microsoft-prod.deb \
+        && apt-get update \
+        && ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18 unixodbc-dev \
+        && pecl install pdo_sqlsrv-5.13.3 \
+        && docker-php-ext-enable pdo_sqlsrv \
+        && rm -rf /var/lib/apt/lists/* /tmp/pear; \
+    fi
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY docker/apache/000-default.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/app/php.ini /usr/local/etc/php/conf.d/besucherportal.ini

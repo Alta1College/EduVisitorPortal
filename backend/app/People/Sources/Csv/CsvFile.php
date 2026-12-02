@@ -9,8 +9,6 @@
 namespace App\People\Sources\Csv;
 
 use App\People\Sources\SourceException;
-use Carbon\CarbonImmutable;
-use Throwable;
 
 /**
  * Reads one CSV export (UTF-8, comma-separated, header row) from the people folder.
@@ -76,26 +74,5 @@ final class CsvFile
         } finally {
             fclose($handle);
         }
-    }
-
-    /**
-     * A date/time in the export, read in the application timezone. Null when unreadable.
-     */
-    public static function time(string $value): ?CarbonImmutable
-    {
-        if ($value === '') {
-            return null;
-        }
-
-        try {
-            return CarbonImmutable::parse($value, (string) config('app.timezone'));
-        } catch (Throwable) {
-            return null;
-        }
-    }
-
-    public static function nullable(string $value): ?string
-    {
-        return $value === '' ? null : $value;
     }
 }

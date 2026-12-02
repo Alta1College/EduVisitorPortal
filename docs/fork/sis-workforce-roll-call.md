@@ -83,8 +83,8 @@ Nothing else is read: no date of birth, address, parents, medical or photo.
 Connection:
 
 - PHP needs Microsoft's SQL Server driver (`pdo_sqlsrv` plus the ODBC driver) in the image.
-  It is added to the production image only when the feature is built in. It does not affect
-  MariaDB.
+  It is only added when the image is built with `--build-arg WITH_SQLSRV=true`. It does not
+  affect MariaDB. Full setup for IT: [sis-sql-views.md](sis-sql-views.md).
 - Connection settings come from the environment (`SIS_DB_HOST`, `SIS_DB_PORT`,
   `SIS_DB_DATABASE`, `SIS_DB_USERNAME`, `SIS_DB_PASSWORD`, `SIS_DB_ENCRYPT=true`). Secrets are
   set the same way as other secrets and are never logged.
@@ -179,7 +179,7 @@ Server environment (defaults in `config/people.php`):
 | Variable | Default | Meaning |
 |---|---|---|
 | `PEOPLE_SOURCES_ENABLED` | `false` | Switches the whole feature on. Nothing is synced or scheduled while off. |
-| `PEOPLE_STUDENTS_DRIVER` | `none` | `csv` (PR 1); `synergetic_sql` follows in PR 2. |
+| `PEOPLE_STUDENTS_DRIVER` | `none` | `csv` or `synergetic_sql` (SQL Server views; setup in [sis-sql-views.md](sis-sql-views.md), with the `SIS_DB_*` variables). |
 | `PEOPLE_STAFF_DRIVER` | `none` | `csv` (PR 1); `ready_workforce` follows in PR 3. |
 | `PEOPLE_CSV_PATH` | `storage/app/people` | Folder the CSV drivers read. |
 | `PEOPLE_CSV_MAX_BYTES` | 10 MB | Largest CSV file accepted. |

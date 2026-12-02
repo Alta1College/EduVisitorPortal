@@ -15,8 +15,28 @@
 return [
     'enabled' => (bool) env('PEOPLE_SOURCES_ENABLED', false),
 
-    // none | csv
+    // none | csv | synergetic_sql
     'students_driver' => env('PEOPLE_STUDENTS_DRIVER', 'none'),
+
+    // synergetic_sql: read-only SQL Server login that can only SELECT from the three views
+    // vp_students, vp_groups and vp_attendance_today. Needs the image built with
+    // WITH_SQLSRV=true (Microsoft ODBC driver and pdo_sqlsrv).
+    'sis' => [
+        'host' => env('SIS_DB_HOST'),
+        'port' => (int) env('SIS_DB_PORT', 1433),
+        'database' => env('SIS_DB_DATABASE'),
+        'username' => env('SIS_DB_USERNAME'),
+        'password' => env('SIS_DB_PASSWORD'),
+        // Encrypt the connection; only trust a self-signed server certificate when told to.
+        'encrypt' => (bool) env('SIS_DB_ENCRYPT', true),
+        'trust_server_certificate' => (bool) env('SIS_DB_TRUST_SERVER_CERTIFICATE', false),
+        // Schema holding the views ('' for none).
+        'schema' => env('SIS_DB_SCHEMA', 'dbo'),
+        // Times without an offset in the views are read in this timezone (default APP_TIMEZONE).
+        'timezone' => env('SIS_DB_TIMEZONE'),
+        'login_timeout' => (int) env('SIS_DB_LOGIN_TIMEOUT', 10),
+        'query_timeout' => (int) env('SIS_DB_QUERY_TIMEOUT', 30),
+    ],
 
     // none | csv
     'staff_driver' => env('PEOPLE_STAFF_DRIVER', 'none'),

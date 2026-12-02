@@ -12,8 +12,10 @@ use App\People\Models\PeopleSyncRun;
 use App\People\Sources\Csv\CsvFile;
 use App\People\Sources\Csv\CsvStaffSource;
 use App\People\Sources\Csv\CsvStudentSource;
+use App\People\Sources\Sql\SqlViewStudentSource;
 use App\People\Sources\StaffSource;
 use App\People\Sources\StudentSource;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Resolves the configured drivers. Null when the feature is off or the driver is "none".
@@ -33,6 +35,11 @@ class PeopleSources
 
         return match ((string) config('people.students_driver')) {
             'csv' => new CsvStudentSource($this->csv()),
+            'synergetic_sql' => new SqlViewStudentSource(
+                DB::connection(SqlViewStudentSource::CONNECTION),
+                preg_match('/^[A-Za-z0-9_]*$/', (string) config('people.sis.schema')) === 1 ? (string) config('people.sis.schema') : 'dbo',
+                (string) (config('people.sis.timezone') ?: config('app.timezone')),
+            ),
             default => null,
         };
     }
