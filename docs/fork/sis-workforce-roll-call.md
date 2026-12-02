@@ -248,6 +248,11 @@ Access:
   (their assigned sites) and mark students (staff only for wardens). Meant for teaching staff,
   education assistants and the chaplain. Starting and ending roll calls, and marking visitors,
   still need `Run:RollCall`.
+- Known design choice: markers can also open **finished** roll calls at their sites (from a link
+  or the page they had open), so they can read past student and staff lists there. Marking is
+  only possible while the roll call is open. There is no setting to restrict this yet.
+- If students and staff cannot be loaded at roll call start, the application log records only
+  the error class and SQLSTATE, never the database error message, which would contain names.
 - The permission comes with the role **`roll_call_marker`**. It can be given by hand, or at Entra
   sign-in to members of the Entra groups in `ROLL_CALL_MARKER_GROUP_IDS`, through the existing
   OIDC role mapping (`OIDC_SYNC_ROLES=true`, `OIDC_SYNC_ROLES_ON_LOGIN=true`). A group that

@@ -29,13 +29,15 @@ use App\Settings\SettingsRepository;
 use App\Support\ForkPermissions;
 use App\Support\VisitorPortalPermissions;
 use Carbon\CarbonInterface;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
-use RuntimeException;
+use PDOException;
 use Tests\TestCase;
 
 /**
@@ -345,11 +347,12 @@ class PeopleRollCallTest extends TestCase
     public function test_a_failing_people_snapshot_still_starts_the_roll_call_with_visitors(): void
     {
         Exceptions::fake();
+        Log::spy();
         $this->app->instance(RollCallPeople::class, new class extends RollCallPeople
         {
             public function snapshot(Site $site, ?CarbonInterface $now = null): array
             {
-                throw new RuntimeException('student system tables unavailable');
+                throw new QueryException('mariadb', 'insert into roll_call_entries (first_name) values (?)', ['Secretname'], new PDOException('Data too long'));
             }
         });
 
@@ -357,7 +360,9 @@ class PeopleRollCallTest extends TestCase
 
         $this->assertTrue($rollCall->fresh()->people_failed);
         $this->assertSame(0, $rollCall->entries()->where('person_type', '!=', RollCallEntry::TYPE_VISITOR)->count());
-        Exceptions::assertReported(RuntimeException::class);
+        Exceptions::assertNothingReported(); // the exception message would carry the names
+        Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context['exception'] === QueryException::class
+            && ! str_contains(json_encode($context), 'Secretname'));
 
         $context = json_decode((string) DB::table('audit_events')->where('action', 'roll_call.started')->value('context'), true);
         $this->assertTrue($context['people_failed']);

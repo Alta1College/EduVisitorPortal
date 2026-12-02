@@ -14,8 +14,11 @@ use App\Models\Site;
 use App\Models\User;
 use App\People\RollCallPeople;
 use App\Reports\SendRollCallReport;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use PDOException;
 use Throwable;
 
 /**
@@ -267,8 +270,9 @@ class RollCalls
     /**
      * Fork: students and staff from the last people sync (nothing while the feature is off).
      * A failure here never stops the roll call: it starts with visitors, the screens say the
-     * students and staff are missing, and the error is reported. The savepoint keeps a half
-     * inserted list out.
+     * students and staff are missing, and the error is logged. The savepoint keeps a half
+     * inserted list out. Only the error's class and SQLSTATE are logged: a query exception's
+     * message carries its bindings, which here are student and staff names.
      *
      * @return array<string, int|bool> counts for the audit context (empty when there are none)
      */
@@ -277,11 +281,30 @@ class RollCalls
         try {
             return DB::transaction(fn (): array => $this->insertSchoolPeople($rollCall, $site));
         } catch (Throwable $e) {
-            report($e);
+            Log::error('Roll call: students and staff could not be added.', [
+                'roll_call_id' => $rollCall->getKey(),
+                'exception' => $e::class,
+                'sqlstate' => self::sqlState($e),
+                'at' => basename($e->getFile()).':'.$e->getLine(),
+            ]);
             $rollCall->forceFill(['people_failed' => true])->save();
 
             return ['people_failed' => true];
         }
+    }
+
+    /**
+     * The SQLSTATE of a database error (null for other errors), without its message.
+     */
+    private static function sqlState(Throwable $e): ?string
+    {
+        for ($source = $e; $source !== null; $source = $source->getPrevious()) {
+            if ($source instanceof QueryException || $source instanceof PDOException) {
+                return isset($source->errorInfo[0]) ? (string) $source->errorInfo[0] : (string) $source->getCode();
+            }
+        }
+
+        return null;
     }
 
     /**
