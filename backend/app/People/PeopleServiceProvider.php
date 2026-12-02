@@ -8,6 +8,7 @@
 
 namespace App\People;
 
+use App\People\Console\ListWorkforceLocations;
 use App\People\Console\SyncPeople;
 use App\People\Sources\Sql\SqlViewStudentSource;
 use Illuminate\Console\Scheduling\Schedule;
@@ -49,7 +50,7 @@ class PeopleServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncPeople::class]);
+            $this->commands([SyncPeople::class, ListWorkforceLocations::class]);
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

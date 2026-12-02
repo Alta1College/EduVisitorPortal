@@ -12,6 +12,7 @@ use App\People\Models\PeopleSyncRun;
 use App\People\Sources\Csv\CsvFile;
 use App\People\Sources\Csv\CsvStaffSource;
 use App\People\Sources\Csv\CsvStudentSource;
+use App\People\Sources\ReadyWorkforce\ReadyWorkforceStaffSource;
 use App\People\Sources\Sql\SqlViewStudentSource;
 use App\People\Sources\StaffSource;
 use App\People\Sources\StudentSource;
@@ -52,6 +53,16 @@ class PeopleSources
 
         return match ((string) config('people.staff_driver')) {
             'csv' => new CsvStaffSource($this->csv()),
+            'ready_workforce' => new ReadyWorkforceStaffSource([
+                'base_url' => (string) config('people.workforce.base_url'),
+                'client_id' => config('people.workforce.client_id'),
+                'client_secret' => config('people.workforce.client_secret'),
+                'scopes' => (string) config('people.workforce.scopes'),
+                'timezone' => (string) (config('people.workforce.timezone') ?: config('app.timezone')),
+                'mobile_numbers' => (bool) config('people.workforce.mobile_numbers', true),
+                'page_size' => (int) config('people.workforce.page_size', 200),
+                'timeout' => (int) config('people.workforce.timeout', 20),
+            ]),
             default => null,
         };
     }
