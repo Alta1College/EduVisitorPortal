@@ -122,6 +122,35 @@ class PeopleSisSqlTest extends TestCase
         $this->assertSame(0, $runs[1]->counts['other_days'], 'SIS times read in the SIS timezone');
     }
 
+    public function test_a_view_prefix_is_put_before_each_view_name(): void
+    {
+        // Some SIS databases only allow new objects whose names start with a given prefix.
+        $schema = Schema::connection(SqlViewStudentSource::CONNECTION);
+        foreach (['vp_students', 'vp_groups', 'vp_attendance_today'] as $view) {
+            $schema->rename($view, 'u'.$view);
+        }
+        DB::connection(SqlViewStudentSource::CONNECTION)->table('uvp_students')->insert(
+            ['student_id' => 'S1', 'first_name' => 'Ada', 'preferred_name' => null, 'last_name' => 'Example', 'year_level' => 7, 'campus_code' => 'NTH', 'group_code' => 'NTH-7A', 'date_of_birth' => null],
+        );
+        DB::connection(SqlViewStudentSource::CONNECTION)->table('uvp_groups')->insert(
+            ['group_code' => 'NTH-7A', 'campus_code' => 'NTH', 'group_name' => '7A', 'teacher_email' => null],
+        );
+
+        $this->artisan('visitorportal:people:sync', ['part' => 'students'])->assertFailed();
+        $this->assertSame(PeopleSyncRun::FAILED, PeopleSyncRun::query()->latest('id')->firstOrFail()->status, 'no prefix: vp_students is not there');
+
+        config(['people.sis.view_prefix' => 'u']);
+        $this->artisan('visitorportal:people:sync', ['part' => 'students'])->assertSuccessful();
+        $this->artisan('visitorportal:people:sync', ['part' => 'attendance'])->assertSuccessful();
+        $this->assertSame('NTH-7A', PersonGroup::query()->sole()->code);
+        $this->assertTrue(Person::query()->where('external_id', 'S1')->firstOrFail()->is_active);
+
+        // Anything but letters, digits and _ is ignored rather than put into the SQL.
+        config(['people.sis.view_prefix' => 'u; DROP TABLE x --']);
+        $this->artisan('visitorportal:people:sync', ['part' => 'students'])->assertFailed();
+        $this->assertStringStartsWith('SIS_', (string) PeopleSyncRun::query()->latest('id')->firstOrFail()->error_code);
+    }
+
     public function test_a_missing_view_fails_the_run_and_changes_nothing(): void
     {
         DB::connection(SqlViewStudentSource::CONNECTION)->table('vp_students')->insert(

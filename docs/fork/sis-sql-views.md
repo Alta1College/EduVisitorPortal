@@ -19,6 +19,13 @@ Map the columns from your SIS's own tables. The portal selects exactly these col
 nothing else, so keep everything else (dates of birth, addresses, medical notes, parents) out
 of the views.
 
+Some SIS databases only allow new objects whose names start with a given prefix (Synergetic,
+for example, has a trigger that refuses objects not starting with `u`). Name the views with that
+prefix (`uvp_students`, `uvp_groups`, `uvp_attendance_today`) and set `SIS_DB_VIEW_PREFIX=u`.
+A schema of your own (for example `CREATE SCHEMA vamp AUTHORIZATION dbo`, then
+`SIS_DB_SCHEMA=vamp`) keeps the views apart from the SIS's objects; owned by `dbo`, the views
+still read the SIS tables without the login needing any rights on them.
+
 ### `vp_students`: current, enrolled students
 
 | Column | Type | Required | Notes |
@@ -136,6 +143,7 @@ SIS_DB_PASSWORD=<password>
 SIS_DB_ENCRYPT=true
 SIS_DB_TRUST_SERVER_CERTIFICATE=false
 SIS_DB_SCHEMA=dbo
+SIS_DB_VIEW_PREFIX=         # put before each view name, e.g. u for uvp_students
 SIS_DB_TIMEZONE=            # empty: APP_TIMEZONE
 ```
 
@@ -160,7 +168,7 @@ Students at campuses no site maps are counted as `unmapped` and never stored.
 | `SIS_UNREACHABLE` | Network, firewall or server down, or a timeout. |
 | `SIS_TLS_CERTIFICATE` | The server's certificate is not trusted (see step 3). |
 | `SIS_LOGIN_FAILED` | Wrong user name or password, or the login is disabled. |
-| `SIS_VIEW_MISSING` | A view does not exist (or not in `SIS_DB_SCHEMA`). |
+| `SIS_VIEW_MISSING` | A view does not exist (or not in `SIS_DB_SCHEMA`, or `SIS_DB_VIEW_PREFIX` does not match). |
 | `SIS_COLUMN_MISSING` | A view lacks a column from the tables above. |
 | `SIS_PERMISSION` | The login may not read a view. |
 | `SIS_QUERY` | Any other database error. |

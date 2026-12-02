@@ -24,7 +24,8 @@ use Throwable;
 /**
  * Students from three read-only views in the student information system's SQL Server database
  * (driver synergetic_sql; docs/fork/sis-workforce-roll-call.md). Only the documented columns
- * are selected, so the views may hold nothing else the portal could read by mistake.
+ * are selected, so the views may hold nothing else the portal could read by mistake. An optional
+ * prefix is put before each view name, for databases that only allow names starting with it.
  */
 final class SqlViewStudentSource implements StudentSource
 {
@@ -36,6 +37,7 @@ final class SqlViewStudentSource implements StudentSource
         private readonly Connection $connection,
         private readonly string $schema,
         private readonly string $timezone,
+        private readonly string $viewPrefix = '',
     ) {}
 
     public function driver(): string
@@ -83,6 +85,7 @@ final class SqlViewStudentSource implements StudentSource
     {
         $this->skipped = 0;
         $records = [];
+        $view = $this->viewPrefix.$view;
         $table = $this->schema !== '' ? $this->schema.'.'.$view : $view;
 
         if ($this->connection->getDriverName() === 'sqlsrv') {
