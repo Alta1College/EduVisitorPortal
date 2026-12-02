@@ -20,6 +20,12 @@ use Illuminate\Support\Carbon;
  * @property int $roll_call_id
  * @property int|null $visit_id
  * @property int|null $visitor_id
+ * @property string $person_type
+ * @property int|null $person_id
+ * @property string|null $group_code
+ * @property string|null $group_name
+ * @property string|null $year_level
+ * @property string|null $presence
  * @property string $source
  * @property string $first_name
  * @property string|null $last_name
@@ -48,16 +54,30 @@ class RollCallEntry extends Model
 
     public const SOURCE_MANUAL = 'manual';
 
+    /** Visitors, including people added by hand. */
+    public const TYPE_VISITOR = 'visitor';
+
+    public const TYPE_STUDENT = 'student';
+
+    public const TYPE_STAFF = 'staff';
+
+    public const TYPES = [self::TYPE_VISITOR, self::TYPE_STUDENT, self::TYPE_STAFF];
+
+    /** Student listed although no attendance was marked for them yet today. */
+    public const PRESENCE_UNMARKED = 'unmarked';
+
     /**
      * @var list<string>
      */
     protected $fillable = [
         'roll_call_id', 'visit_id', 'visitor_id', 'source', 'first_name', 'last_name', 'company',
         'visitor_type', 'host_name', 'checked_in_at', 'safety_notes', 'status',
+        'person_type', 'person_id', 'group_code', 'group_name', 'year_level', 'presence',
     ];
 
     protected $attributes = [
         'status' => self::UNACCOUNTED,
+        'person_type' => self::TYPE_VISITOR,
     ];
 
     protected $casts = [
@@ -74,6 +94,19 @@ class RollCallEntry extends Model
     public function statusChangedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'status_changed_by_user_id');
+    }
+
+    /**
+     * Identifies the same person on another roll call at the site (a drill turned emergency).
+     * Null for people added by hand.
+     */
+    public function matchKey(): ?string
+    {
+        return match (true) {
+            $this->person_id !== null => 'p:'.$this->person_id,
+            $this->visit_id !== null => 'v:'.$this->visit_id.'|'.$this->visitor_id,
+            default => null,
+        };
     }
 
     public function fullName(): string

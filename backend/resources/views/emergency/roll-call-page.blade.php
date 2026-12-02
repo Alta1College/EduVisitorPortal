@@ -36,11 +36,30 @@
             </a>
         @endif
 
+        {{-- Fork: students and staff (docs/fork/sis-workforce-roll-call.md) --}}
+        @if ($hasPeople || $rollCall->people_failed)
+            <div class="mt-3 grid gap-1">
+                @include('emergency.partials.roll-call-sources')
+            </div>
+        @endif
+        @if ($hasPeople)
+            <div role="tablist" class="mt-3 grid grid-cols-3 gap-2" data-test="tabs">
+                @foreach (['visitor' => __('Besuchende'), 'student' => __('Schüler'), 'staff' => __('Personal')] as $type => $label)
+                    <button type="button" role="tab" aria-selected="{{ $tab === $type ? 'true' : 'false' }}" wire:click="$set('tab', '{{ $type }}')" class="btn btn-sm {{ $tab === $type ? 'btn-primary' : 'btn-outline' }}" data-test="tab-{{ $type }}">
+                        <span>{{ $label }}</span>
+                        @if ($byType[$type]['unaccounted'] > 0)
+                            <span class="badge badge-error badge-sm ml-1">{{ $byType[$type]['unaccounted'] }}</span>
+                        @endif
+                    </button>
+                @endforeach
+            </div>
+        @endif
+
         <div class="mt-3 grid grid-cols-3 gap-2 text-center">
             @foreach (['unaccounted' => 'bg-error text-error-content', 'accounted' => 'bg-success text-success-content', 'left_site' => 'bg-base-300'] as $status => $classes)
                 <button type="button" wire:click="$set('filter', '{{ $status }}')"
                         class="rounded-box p-2 {{ $classes }} {{ $filter === $status ? 'ring-4 ring-base-content/40' : '' }}">
-                    <span class="block text-2xl font-bold">{{ $counts[$status] }}</span>
+                    <span class="block text-2xl font-bold">{{ $tabCounts[$status] }}</span>
                     <span class="text-sm">{{ $statusLabels[$status] }}</span>
                 </button>
             @endforeach
@@ -67,48 +86,23 @@
     </section>
 
     <section class="grid gap-2">
-        @forelse ($entries as $entry)
-            <article wire:key="entry-{{ $entry->id }}" class="rounded-box border border-base-300 bg-base-100 p-3">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="min-w-0">
-                        <p class="text-lg font-semibold">
-                            {{ $entry->fullName() }}
-                            @if (isset($smsStatus[$entry->id]))
-                                @php($sms = $smsStatus[$entry->id])
-                                <span class="badge badge-sm badge-outline align-middle font-normal {{ ['delivered' => 'badge-success', 'failed' => 'badge-error'][$sms] ?? 'opacity-70' }}" data-test="sms-status">{{ ['sending' => __('SMS wird gesendet'), 'delivered' => __('SMS zugestellt'), 'failed' => __('SMS fehlgeschlagen'), 'no_mobile' => __('Keine Handynummer')][$sms] }}</span>
-                            @endif
-                        </p>
-                        <p class="text-sm text-base-content/70">
-                            {{ collect([$entry->visitor_type, $entry->company, $entry->host_name ? __('besucht :host', ['host' => $entry->host_name]) : null, $entry->checked_in_at?->timezone($timezone)->format('H:i')])->filter()->implode(' · ') }}
-                        </p>
-                        @if ($entry->source !== 'snapshot')
-                            <p class="text-sm font-semibold text-info">{{ $entry->source === 'late' ? __('Nach dem Start angemeldet') : __('Von Hand hinzugefügt') }}</p>
-                        @endif
-                        @if (isset($signedOut[$entry->id]))
-                            <p class="text-sm font-semibold text-warning">{{ __('Abgemeldet um :time', ['time' => $signedOut[$entry->id]]) }}</p>
-                        @endif
-                        @foreach ($entry->safety_notes ?? [] as $label => $value)
-                            <p class="text-sm"><span class="text-base-content/70">{{ $label }}:</span> <strong>{{ $value }}</strong></p>
-                        @endforeach
-                    </div>
-                    <span class="badge {{ ['unaccounted' => 'badge-error', 'accounted' => 'badge-success', 'left_site' => 'badge-ghost'][$entry->status] }}">{{ $statusLabels[$entry->status] }}</span>
-                </div>
-                @if ($rollCall->isOpen())
-                    <div class="mt-2 grid grid-cols-3 gap-2">
-                        <button type="button" wire:click="mark({{ $entry->id }}, 'accounted')" class="btn btn-success {{ $entry->status === 'accounted' ? '' : 'btn-outline' }}">{{ __('Anwesend') }}</button>
-                        <button type="button" wire:click="mark({{ $entry->id }}, 'left_site')" class="btn {{ $entry->status === 'left_site' ? 'btn-neutral' : 'btn-outline' }}">{{ __('Gegangen') }}</button>
-                        <button type="button" wire:click="mark({{ $entry->id }}, 'unaccounted')" class="btn btn-error {{ $entry->status === 'unaccounted' ? '' : 'btn-outline' }}">{{ __('Offen') }}</button>
-                    </div>
-                @elseif ($entry->status_changed_at)
-                    <p class="mt-1 text-xs text-base-content/60">{{ $entry->status_changed_at->timezone($timezone)->format('H:i') }}</p>
-                @endif
-            </article>
-        @empty
-            <p class="rounded-box border border-base-300 bg-base-100 p-6 text-center text-base-content/70">{{ __('Niemand in dieser Ansicht.') }}</p>
-        @endforelse
+        @if ($tab === 'student' && $groups !== [])
+            @if ($rollCall->isOpen())
+                <a href="{{ route('reception.roll-calls.groups', $rollCall) }}" class="btn btn-sm btn-ghost justify-self-start">{{ __('Gruppenansicht für Lehrkräfte') }}</a>
+            @endif
+            @foreach ($groups as $group)
+                @include('emergency.partials.roll-call-group-link', ['href' => route('reception.roll-calls.group', [$rollCall, \App\Emergency\Livewire\RollCallGroupPage::routeKey($group['code'])]), 'name' => $group['name'] ?: __('Ohne Gruppe'), 'total' => $group['total'], 'open' => $group['open']])
+            @endforeach
+        @else
+            @forelse ($entries as $entry)
+                @include('emergency.partials.roll-call-entry', ['entry' => $entry])
+            @empty
+                <p class="rounded-box border border-base-300 bg-base-100 p-6 text-center text-base-content/70">{{ __('Niemand in dieser Ansicht.') }}</p>
+            @endforelse
+        @endif
     </section>
 
-    @if ($rollCall->isOpen())
+    @if ($rollCall->isOpen() && $tab === 'visitor')
         @if ($lateArrivals !== [])
             <section class="rounded-box border border-info bg-base-100 p-4">
                 <h2 class="mb-2 font-semibold">{{ __('Nach dem Start angemeldet') }}</h2>

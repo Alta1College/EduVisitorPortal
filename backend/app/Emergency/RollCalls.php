@@ -12,9 +12,11 @@ use App\Audit\AuditLogger;
 use App\Emergency\Broadcast\EmergencyBroadcast;
 use App\Models\Site;
 use App\Models\User;
+use App\People\RollCallPeople;
 use App\Reports\SendRollCallReport;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * Starting, running and ending roll calls. Every step is audited with who did it.
@@ -25,6 +27,7 @@ class RollCalls
         private readonly OnSiteRegister $register,
         private readonly AuditLogger $audit,
         private readonly EmergencyBroadcast $broadcast,
+        private readonly RollCallPeople $people,
     ) {}
 
     public function openFor(int $siteId): ?RollCall
@@ -92,8 +95,9 @@ class RollCalls
         $rollCall = $this->create($site, $user, RollCall::KIND_EMERGENCY, false, $drill);
         $kept = 0;
 
-        $entries = $rollCall->entries()->whereNotNull('visit_id')->get()
-            ->keyBy(fn (RollCallEntry $entry): string => $entry->visit_id.'|'.$entry->visitor_id);
+        // Visitors by visit, students and staff by person (fork: people sources).
+        $entries = $rollCall->entries()->where(fn ($q) => $q->whereNotNull('visit_id')->orWhereNotNull('person_id'))->get()
+            ->keyBy(fn (RollCallEntry $entry): string => (string) $entry->matchKey());
 
         foreach ($drill->entries()->orderBy('id')->get() as $old) {
             if ($old->source === RollCallEntry::SOURCE_MANUAL) {
@@ -104,7 +108,8 @@ class RollCalls
                 continue;
             }
 
-            $new = $entries->get($old->visit_id.'|'.$old->visitor_id);
+            $key = $old->matchKey();
+            $new = $key !== null ? $entries->get($key) : null;
 
             if ($new !== null && $old->status !== RollCallEntry::UNACCOUNTED) {
                 $new->forceFill($old->only(['status', 'status_changed_at', 'status_changed_by_user_id']))->save();
@@ -139,9 +144,11 @@ class RollCalls
             $this->addPerson($rollCall, $person, RollCallEntry::SOURCE_SNAPSHOT);
         }
 
+        $schoolPeople = $this->addSchoolPeople($rollCall, $site);
+
         $messages = ($kind === RollCall::KIND_EMERGENCY || $sendDrillMessages) && $this->broadcast->request($rollCall);
 
-        $context = ['kind' => $kind, 'people' => count($people), 'messages' => $messages];
+        $context = ['kind' => $kind, 'people' => count($people), 'messages' => $messages, ...$schoolPeople];
 
         if ($escalatedFrom !== null) {
             $context['escalated_from'] = $escalatedFrom->getKey();
@@ -219,6 +226,7 @@ class RollCalls
         $this->audit->record('roll_call.marked', subject: $rollCall, site: $rollCall->site_id, context: [
             'entry_id' => $entry->getKey(),
             'visitor_id' => $entry->visitor_id,
+            'person_type' => $entry->person_type,
             'from' => $from,
             'to' => $status,
         ], actorUserId: $user->getKey());
@@ -254,6 +262,67 @@ class RollCalls
             'checked_in_at' => $person['checked_in_at'],
             'safety_notes' => $person['safety'] !== [] ? $person['safety'] : null,
         ]);
+    }
+
+    /**
+     * Fork: students and staff from the last people sync (nothing while the feature is off).
+     * A failure here never stops the roll call: it starts with visitors, the screens say the
+     * students and staff are missing, and the error is reported. The savepoint keeps a half
+     * inserted list out.
+     *
+     * @return array<string, int|bool> counts for the audit context (empty when there are none)
+     */
+    private function addSchoolPeople(RollCall $rollCall, Site $site): array
+    {
+        try {
+            return DB::transaction(fn (): array => $this->insertSchoolPeople($rollCall, $site));
+        } catch (Throwable $e) {
+            report($e);
+            $rollCall->forceFill(['people_failed' => true])->save();
+
+            return ['people_failed' => true];
+        }
+    }
+
+    /**
+     * Inserted in bulk: a large school adds well over a thousand entries.
+     *
+     * @return array<string, int>
+     */
+    private function insertSchoolPeople(RollCall $rollCall, Site $site): array
+    {
+        $snapshot = $this->people->snapshot($site);
+
+        if ($snapshot['entries'] === []) {
+            return [];
+        }
+
+        $now = now();
+        $rows = array_map(fn (array $entry): array => [
+            ...$entry,
+            'roll_call_id' => $rollCall->getKey(),
+            'source' => RollCallEntry::SOURCE_SNAPSHOT,
+            'status' => RollCallEntry::UNACCOUNTED,
+            'first_name' => mb_substr((string) $entry['first_name'], 0, 191),
+            'last_name' => $entry['last_name'] !== null ? mb_substr((string) $entry['last_name'], 0, 191) : null,
+            'group_name' => $entry['group_name'] !== null ? mb_substr((string) $entry['group_name'], 0, 191) : null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $snapshot['entries']);
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            RollCallEntry::query()->insert($chunk);
+        }
+
+        $rollCall->forceFill([
+            'students_as_of' => $snapshot['students_as_of'],
+            'staff_as_of' => $snapshot['staff_as_of'],
+            'attendance_marked' => $snapshot['attendance_marked'],
+        ])->save();
+
+        $types = array_count_values(array_column($rows, 'person_type'));
+
+        return ['students' => $types[RollCallEntry::TYPE_STUDENT] ?? 0, 'staff' => $types[RollCallEntry::TYPE_STAFF] ?? 0];
     }
 
     private function assertOpen(RollCall $rollCall): void

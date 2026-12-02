@@ -34,6 +34,15 @@ final class ForkPermissions
     /** See who is on site, and start, run and end emergency roll calls (sites the user can see). */
     public const RUN_ROLL_CALL = 'Run:RollCall';
 
+    /**
+     * Open a running roll call at the user's sites and mark students (and staff, for the site's
+     * wardens). For teachers and other staff; given by the roll_call_marker role.
+     */
+    public const MARK_ROLL_CALL_GROUP = 'Mark:RollCallGroup';
+
+    /** Role holding only MARK_ROLL_CALL_GROUP (created by migration, given at Entra sign-in). */
+    public const ROLL_CALL_MARKER_ROLE = 'roll_call_marker';
+
     /** See, search and record checks of visitor credentials (e.g. Working with Children Checks). */
     public const CHECK_CREDENTIALS = 'Check:Credentials';
 
@@ -49,6 +58,7 @@ final class ForkPermissions
         self::MANAGE_QR_CHECK_IN,
         self::MANAGE_BADGE_PRINTERS,
         self::RUN_ROLL_CALL,
+        self::MARK_ROLL_CALL_GROUP,
         self::CHECK_CREDENTIALS,
         self::IMPORT_CREDENTIALS,
     ];

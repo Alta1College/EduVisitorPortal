@@ -164,13 +164,28 @@ class Reports
         $counts = $data['counts'];
 
         $lines = [
-            __('Personen auf der Liste: :count', ['count' => array_sum($counts)]),
+            $data['people'] !== []
+                ? __('Besuchende auf der Liste: :count', ['count' => array_sum($counts)])
+                : __('Personen auf der Liste: :count', ['count' => array_sum($counts)]),
             __('Anwesend: :here · Gelände verlassen: :left · Nicht bestätigt: :missing', [
                 'here' => $counts[RollCallEntry::ACCOUNTED] ?? 0,
                 'left' => $counts[RollCallEntry::LEFT_SITE] ?? 0,
                 'missing' => $counts[RollCallEntry::UNACCOUNTED] ?? 0,
             ]),
         ];
+
+        // Fork: students and staff as counts only.
+        foreach ($data['people'] as $type => $typeCounts) {
+            $replace = [
+                'total' => array_sum($typeCounts),
+                'here' => $typeCounts[RollCallEntry::ACCOUNTED],
+                'left' => $typeCounts[RollCallEntry::LEFT_SITE],
+                'missing' => $typeCounts[RollCallEntry::UNACCOUNTED],
+            ];
+            $lines[] = $type === RollCallEntry::TYPE_STUDENT
+                ? __('Schüler: :total, davon anwesend :here · Gelände verlassen :left · nicht bestätigt :missing', $replace)
+                : __('Personal: :total, davon anwesend :here · Gelände verlassen :left · nicht bestätigt :missing', $replace);
+        }
 
         return $this->mail($title, $period, $lines, 'reports.roll-call', [
             'title' => $title, 'period' => $period, 'data' => $data, 'statuses' => $statuses,

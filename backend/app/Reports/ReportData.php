@@ -256,6 +256,7 @@ class ReportData
     /**
      * The record of one roll call (drill or emergency): who was on the list and what happened.
      * Safety notes (e.g. medical) stay on the roll-call screen and are not part of the record.
+     * Fork: students and staff appear as counts only; their names stay in the portal.
      *
      * @return array<string, mixed>
      */
@@ -264,7 +265,10 @@ class ReportData
         $rollCall->loadMissing(['site', 'startedBy', 'endedBy']);
         $timezone = (string) ($rollCall->site->timezone ?: config('app.timezone'));
 
+        $byType = $rollCall->countsByType();
+
         $entries = $rollCall->entries()
+            ->where('person_type', RollCallEntry::TYPE_VISITOR)
             ->orderByRaw("CASE status WHEN 'unaccounted' THEN 0 WHEN 'accounted' THEN 1 ELSE 2 END")
             ->orderBy('first_name')
             ->get()
@@ -286,7 +290,12 @@ class ReportData
             'ended_at' => $rollCall->ended_at?->copy()->setTimezone($timezone),
             'started_by' => $rollCall->startedBy?->full_name,
             'ended_by' => $rollCall->endedBy?->full_name,
-            'counts' => $rollCall->counts(),
+            // Fork: the visitor counts (everyone on lists without students or staff).
+            'counts' => $byType[RollCallEntry::TYPE_VISITOR],
+            'people' => array_filter(
+                array_intersect_key($byType, array_flip([RollCallEntry::TYPE_STUDENT, RollCallEntry::TYPE_STAFF])),
+                fn (array $counts): bool => array_sum($counts) > 0,
+            ),
             'messages' => $this->messageCounts([$rollCall->getKey()])[$rollCall->getKey()] ?? [],
             'entries' => $entries,
         ];

@@ -80,4 +80,14 @@ return [
     // Site-only mapping (no organisation default): comma-separated codes.
     'sis_campus_codes' => null,
     'workforce_location_ids' => null,
+
+    // Site setting only: users (e-mail addresses) who mark the staff in roll calls.
+    'wardens' => null,
+
+    /*
+    | Entra group object IDs (comma-separated) whose members get the roll_call_marker role at
+    | sign-in, through the existing OIDC role mapping (needs OIDC_SYNC_ROLES=true and
+    | OIDC_SYNC_ROLES_ON_LOGIN=true). See docs/fork/sis-workforce-roll-call.md.
+    */
+    'marker_group_ids' => env('ROLL_CALL_MARKER_GROUP_IDS'),
 ];
