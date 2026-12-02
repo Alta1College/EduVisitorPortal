@@ -68,7 +68,7 @@ Stable version-tag builds also update the Docker `latest` tag. Tags containing a
 
 ### Maintainer Release Sequence
 
-1. Merge the release preparation into `develop`, then open the release PR from `develop` to `main`.
+1. In the release preparation, set `version` (and, for a new minor or major release, `title` or `series`) in `backend/config/release.php`; the About page reads it from there. Add the release notes under `docs/releases/`. Merge the release preparation into `develop`, then open the release PR from `develop` to `main`.
 2. Require successful `laravel-tests`, review the `sso-e2e` result and obtain the approval required by the `main` ruleset. Use **Squash and merge**.
 3. Wait for the resulting `main` checks and image build. Create the annotated version tag explicitly on the approved `main` commit; the repository's default branch is `develop`.
 4. Wait for the tag's `Docker Image` workflow, then inspect its GHCR image, digest and both downloadable ZIPs. Confirm PHP 8.4.27, production image defaults, platform requirements, and a successful startup. Test an upgrade with an isolated copy of the previous release's database and storage before recommending the update to operators.

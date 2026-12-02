@@ -1,5 +1,5 @@
 name: Question or usage help
-description: Ask how to set up or use Edu Visitor Portal.
+description: Ask how to set up or use VaMP.
 title: "[Question]: "
 labels: ["question"]
 body:
