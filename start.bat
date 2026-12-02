@@ -36,11 +36,11 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [1/3] Pulling Edu Visitor Portal images...
+echo [1/3] Pulling VaMP images...
 docker compose --env-file "%ENV_FILE%" -f "%COMPOSE_FILE%" pull
 if errorlevel 1 echo Image pull failed ^(no network, or the image is not public yet^). Continuing with locally available images if present.
 
-echo [2/3] Starting Edu Visitor Portal...
+echo [2/3] Starting VaMP...
 docker compose --env-file "%ENV_FILE%" -f "%COMPOSE_FILE%" up -d
 if errorlevel 1 exit /b 1
 
@@ -54,7 +54,7 @@ if errorlevel 1 (
 
 echo.
 echo +------------------------------------------------------------+
-echo ^| SUCCESS! Edu Visitor Portal is running.                    ^|
+echo ^| SUCCESS! VaMP is running.                    ^|
 echo ^|                                                            ^|
 echo ^| App:      http://localhost:8080                            ^|
 echo ^| Mailhog:  http://localhost:8025                            ^|
