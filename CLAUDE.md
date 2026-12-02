@@ -4,7 +4,7 @@ Guidance for Claude Code in this repository.
 
 ## What this project is
 
-**Edu Visitor Portal**: an open-source, self-hosted visitor management platform for schools and
+**VaMP – Visitors and Muster Point** (working name; formerly Edu Visitor Portal): an open-source, self-hosted visitor management platform for schools and
 other multi-site organisations. It is a **fork and extension** of
 [P0etInc0de/VisitorPortal](https://github.com/P0etInc0de/VisitorPortal) (GPL-3.0-or-later),
 **not a rewrite**. It is built for any school or organisation, not around one deployment.
@@ -44,9 +44,11 @@ Read before starting work:
    upstream code. Do not copy code from other projects unless their licence is confirmed
    compatible.
 9. **Never commit secrets, `.env` files, real visitor data or internal hostnames/IPs.**
-10. **Naming.** The product's display name is "Edu Visitor Portal". Upstream's internal names
-   (`App\Support\VisitorPortalPermissions`, `visitorportal:` commands, `besucherportal` containers,
-   config keys) stay as they are while the project tracks upstream.
+10. **Naming.** The product's display name is "VaMP" (Visitors and Muster Point), a working name.
+   Read it from `config('branding.name')`; never hard-code it, so a rename stays a config change.
+   Releases are named after WA plants (`config/release.php`, `docs/releases/README.md`).
+   Upstream's internal names (`App\Support\VisitorPortalPermissions`, `visitorportal:` commands,
+   `besucherportal` containers, config keys) stay as they are while the project tracks upstream.
 
 ## Where new code goes
 

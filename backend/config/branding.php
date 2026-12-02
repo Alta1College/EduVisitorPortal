@@ -20,7 +20,7 @@ return [
     |
     */
 
-    'name' => env('BRANDING_NAME', 'Edu Visitor Portal'),
+    'name' => env('BRANDING_NAME', 'VaMP'),
 
     'logo_light' => env('BRANDING_LOGO_LIGHT', 'images/branding/logo-with-text-light.svg'),
 
@@ -34,7 +34,7 @@ return [
 
     'badge_accent_color' => env('BRANDING_BADGE_ACCENT_COLOR', '#ff8a00'),
 
-    'monitor_fallback_heading' => env('BRANDING_MONITOR_FALLBACK_HEADING', 'Welcome to Edu Visitor Portal'),
+    'monitor_fallback_heading' => env('BRANDING_MONITOR_FALLBACK_HEADING', 'Welcome to VaMP'),
 
     'monitor_fallback_subheading' => env('BRANDING_MONITOR_FALLBACK_SUBHEADING', "We're glad you're here."),
 

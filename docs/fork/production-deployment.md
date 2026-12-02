@@ -1,6 +1,6 @@
 # Production deployment (Docker, single Linux server)
 
-This is the Edu Visitor Portal way to run `docker-compose.prod.yml`, building the image from this
+This is the VaMP way to run `docker-compose.prod.yml`, building the image from this
 repository. It adds two things to upstream's guide (docs/deployment.md):
 
 - **`app.env`:** settings the production compose file does not list, such as Microsoft Graph

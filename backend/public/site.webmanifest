@@ -1,6 +1,6 @@
 {
-    "name": "Edu Visitor Portal",
-    "short_name": "Visitors",
+    "name": "VaMP",
+    "short_name": "VaMP",
     "icons": [
         {
             "src": "/android-chrome-192x192.png",

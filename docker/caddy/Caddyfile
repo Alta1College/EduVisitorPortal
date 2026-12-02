@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Simon Grant
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# HTTPS for Edu Visitor Portal (docker-compose.caddy.yml). Caddy obtains and renews the
+# HTTPS for VaMP (docker-compose.caddy.yml). Caddy obtains and renews the
 # Let's Encrypt certificate for SITE_ADDRESS and forwards X-Forwarded-* headers to the app.
 
 {$SITE_ADDRESS} {

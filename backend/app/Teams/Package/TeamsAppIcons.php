@@ -68,7 +68,7 @@ final class TeamsAppIcons
     }
 
     /**
-     * Up to two initials, e.g. "Edu Visitor Portal" -> "EV".
+     * Up to two initials, e.g. "Visitors and Muster Point" -> "VM".
      */
     public static function initials(string $name): string
     {
