@@ -1,8 +1,15 @@
-# Edu Visitor Portal
+# VaMP – Visitors and Muster Point
 
 **Self-hosted visitor management for schools: kiosk and QR sign-in, child-safety checks, label badges and emergency roll calls.**
 
-Edu Visitor Portal records who is on your campus, why they are there and whether they hold the
+*Visitors & Muster Point: invited in, and accounted for.*
+
+> **VaMP** is a working name while the project goes through review; it was previously called
+> Edu Visitor Portal. The name shown in the app comes from `BRANDING_NAME`, so a later rename is a
+> configuration change. Internal names (`visitorportal:` commands, container and config names)
+> stay as they are.
+
+VaMP records who is on your campus, why they are there and whether they hold the
 checks your child-safety policy requires. Visitors sign in at an iPad kiosk or on their own phone,
 receive a printed badge and sign themselves out. Reception sees everyone on site at a glance, checks
 Working with Children Check (WWCC) records and can run an emergency roll call from a phone.
@@ -10,13 +17,14 @@ Working with Children Check (WWCC) records and can run an emergency roll call fr
 It is built for schools and other multi-site organisations that want to keep visitor data on their
 own infrastructure, with privacy, audit and data-retention controls designed in rather than added later.
 
-Edu Visitor Portal by Simon Grant began as a fork of [VisitorPortal](https://github.com/P0etInc0de/VisitorPortal) by
+VaMP by Simon Grant began as a fork of [VisitorPortal](https://github.com/P0etInc0de/VisitorPortal) by
 Jonathan Läpple and the VisitorPortal contributors. Upstream's visit registration, reception
 workflows, PDF badges, welcome monitor and role-based access control are all still here; the fork
 adds the education-focused features below. Every change to an upstream file is listed in
 [docs/fork/upstream-patches.md](docs/fork/upstream-patches.md).
 
-The current release is **[v1.0.1](docs/releases/v1.0.1.md)**.
+The current release is **[v1.0.1](docs/releases/v1.0.1.md)** (Jarrah 1.0 “Nuytsia”). Releases are named after
+Western Australian plants; see [docs/releases](docs/releases/README.md).
 
 > The screenshots use a fictional school ("Riverside College") and fictional visitors.
 
@@ -120,7 +128,7 @@ The current release is **[v1.0.1](docs/releases/v1.0.1.md)**.
 
 ## Getting started
 
-Edu Visitor Portal runs in Docker. For a local development stack:
+VaMP runs in Docker. For a local development stack:
 
 ```bash
 cp backend/.env.example backend/.env
@@ -180,7 +188,7 @@ timezone is UTC; set `APP_TIMEZONE` for your region before the first start.
 
 ## Security and privacy
 
-Edu Visitor Portal processes personal information about visitors, including photos and child-safety
+VaMP processes personal information about visitors, including photos and child-safety
 check numbers. Before using it with real data, review your legal obligations, retention periods,
 access control, backups and hosting.
 
@@ -207,7 +215,7 @@ settings, never in code.
 
 ## Credits
 
-Edu Visitor Portal is developed by [Simon Grant](https://github.com/SimonAlta1).
+VaMP is developed by [Simon Grant](https://github.com/SimonAlta1).
 
 Based on [VisitorPortal](https://github.com/P0etInc0de/VisitorPortal) by Jonathan Läpple and
 contributors. Many thanks to the original team (Jonathan Läpple, Jannik Schabel, Jan Wangerin,
@@ -217,7 +225,7 @@ foundation this project builds on.
 ## Licence
 
 Copyright (C) 2026 Jonathan Läpple and VisitorPortal contributors (upstream VisitorPortal).
-Copyright (C) 2026 Simon Grant (Edu Visitor Portal additions and changes).
+Copyright (C) 2026 Simon Grant (VaMP additions and changes).
 
-Edu Visitor Portal is free software, licensed under the GNU General Public License v3.0 or later
+VaMP is free software, licensed under the GNU General Public License v3.0 or later
 (GPL-3.0-or-later). See [LICENSE](LICENSE).

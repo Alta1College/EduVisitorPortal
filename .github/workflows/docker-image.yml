@@ -118,5 +118,5 @@ jobs:
           gh release create "$TAG" "$DEMO" "$SOURCE" \
             --verify-tag \
             --draft \
-            --title "Edu Visitor Portal ${TAG}" \
+            --title "VaMP ${TAG}" \
             --notes-file "docs/releases/${TAG}.md"
