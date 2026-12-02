@@ -123,8 +123,26 @@ in this document before anything is saved.
 
 ### Staff: CSV (driver `csv`)
 
-`staff.csv` (id, names, site code, mobile) and `staff_today.csv` (id, site code, from, to) for
-schools without Ready Workforce, and for tests.
+For schools without Ready Workforce, and for tests:
+
+| File | Columns |
+|---|---|
+| `staff.csv` | `staff_id`, `first_name`, `last_name`, `mobile` |
+| `staff_today.csv` | `staff_id`, `location_id`, `kind` (`rostered` or `relief`), `starts_at`, `ends_at` (empty for a relief clock-in without clock-out) |
+
+`staff_today.csv` must already leave out anyone on leave.
+
+### CSV rules (both sources)
+
+- UTF-8 (a byte-order mark is fine), comma-separated, one header row. Header names are matched
+  without regard to case; extra columns are ignored and never stored.
+- Student CSV files use the view columns above: `students.csv`, `groups.csv`,
+  `attendance_today.csv`.
+- Times are ISO 8601 (`2026-12-02T08:50:00+08:00`); without an offset they are read in
+  `APP_TIMEZONE`.
+- A file that is missing, larger than `PEOPLE_CSV_MAX_BYTES` or lacks a required column fails
+  the run (`CSV_MISSING`, `CSV_TOO_LARGE`, `CSV_HEADER`) and changes nothing. Incomplete or
+  invalid rows are skipped and counted.
 
 ## Who is on the roll call
 
@@ -153,6 +171,37 @@ departures never remove anyone from a running roll call. The roll call shows
 
 A site without these settings gets no students or staff, so the feature can be piloted at one
 campus.
+
+## Configuration
+
+Server environment (defaults in `config/people.php`):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PEOPLE_SOURCES_ENABLED` | `false` | Switches the whole feature on. Nothing is synced or scheduled while off. |
+| `PEOPLE_STUDENTS_DRIVER` | `none` | `csv` (PR 1); `synergetic_sql` follows in PR 2. |
+| `PEOPLE_STAFF_DRIVER` | `none` | `csv` (PR 1); `ready_workforce` follows in PR 3. |
+| `PEOPLE_CSV_PATH` | `storage/app/people` | Folder the CSV drivers read. |
+| `PEOPLE_CSV_MAX_BYTES` | 10 MB | Largest CSV file accepted. |
+| `PEOPLE_NIGHTLY_SYNC_AT` | `02:30` | Nightly list sync (application timezone). |
+| `PEOPLE_KEEP_LEFT_DAYS` | `7` | People no longer in the source are removed this many days after they left. |
+| `PEOPLE_MAX_DROP_PERCENT` | `50` | A list sync that would deactivate more than this share of 20 or more active people fails with `SUSPICIOUS_DROP` and changes nothing. |
+| `PEOPLE_ATTENDANCE_WINDOWS` | `08:30-10:00, 13:00-14:30` | Organisation default for the attendance windows. |
+| `PEOPLE_SCHOOL_HOURS` | `07:00-17:00` | Organisation default for school hours. |
+
+Settings:
+
+- **Organisation settings → Students and staff:** the status of each source and its last
+  runs, and the default attendance windows and school hours.
+- **Site settings:** attendance windows and school hours for the site, plus the mapping, which
+  has no organisation default: **Campus codes in the student information system** and
+  **Location IDs in the workforce system** (comma-separated).
+
+Command: `php artisan visitorportal:people:sync {part}`, where `part` is `all` (default),
+`nightly` (students and staff lists), `windows` (attendance and today's staff when a mapped site
+is inside its windows), or one of `students`, `attendance`, `staff`, `staff_today`. The
+scheduler runs `nightly` daily and `windows` every 15 minutes. It prints counts or the error
+code, never names.
 
 ## Sync schedule
 
@@ -207,16 +256,24 @@ are visible afterwards.
 
 ## Data model
 
-New tables (names indicative):
+Built in PR 1 (`2026_12_01_100000_fork_create_people_tables`):
 
-- `people_sources`: one row per source (students or staff), driver, last success, last error.
-- `people`: `type` (student or staff), `source_id`, `external_id`, `site_id`, `first_name`,
-  `last_name`, `group_code`, `year_level`, `mobile` (encrypted, staff only), `user_id` (when
-  matched), `is_active`, `synced_at`. Unique on source and external ID.
-- `people_groups`: `site_id`, `code`, `name`, `teacher_user_id`.
-- `people_presence`: `person_id`, `date`, `status` (present, absent, rostered, on leave,
-  clocked in), `as_of`. Only today's rows are kept.
-- `people_sync_runs`: run log, purged like other run logs.
+- `people`: `type` (student or staff), `external_id`, `site_id` (students: their campus's site;
+  staff: null, their site comes from today's roster), `first_name` (the preferred name when
+  given), `last_name`, `group_code`, `year_level`, `mobile` (encrypted, staff only),
+  `is_active`, `left_at`, `synced_at`. Unique on type and external ID. Students at campuses no
+  site maps are never stored.
+- `people_groups`: `site_id`, `code`, `name`, `teacher_user_id` (matched by e-mail to an active
+  portal user; the e-mail itself is not stored).
+- `people_presence`: `person_id`, `site_id`, `date` (the site's local date), `status`
+  (`present`, `late`, `absent` for students; `rostered`, `relief` for staff), `session`,
+  `starts_at`, `ends_at`, `as_of`. Each sync replaces the rows of its type, so only today's
+  remain. A student without a row has not been marked yet today.
+- `people_sync_runs`: `part`, `driver`, `status`, times, `counts`, `error_code`. Purged after the
+  run log retention period by the nightly student sync.
+
+Added in PR 4: `roll_call_entries` gets `person_type` (visitor, student, staff), `person_id`
+and `group_name`.
 
 `roll_call_entries` gets `person_type` (visitor, student, staff), `person_id` and `group_name`.
 

@@ -1,0 +1,87 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Simon Grant
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+namespace App\People;
+
+use App\People\Models\PeopleSyncRun;
+use App\People\Sources\Csv\CsvFile;
+use App\People\Sources\Csv\CsvStaffSource;
+use App\People\Sources\Csv\CsvStudentSource;
+use App\People\Sources\StaffSource;
+use App\People\Sources\StudentSource;
+
+/**
+ * Resolves the configured drivers. Null when the feature is off or the driver is "none".
+ */
+class PeopleSources
+{
+    public function enabled(): bool
+    {
+        return (bool) config('people.enabled');
+    }
+
+    public function students(): ?StudentSource
+    {
+        if (! $this->enabled()) {
+            return null;
+        }
+
+        return match ((string) config('people.students_driver')) {
+            'csv' => new CsvStudentSource($this->csv()),
+            default => null,
+        };
+    }
+
+    public function staff(): ?StaffSource
+    {
+        if (! $this->enabled()) {
+            return null;
+        }
+
+        return match ((string) config('people.staff_driver')) {
+            'csv' => new CsvStaffSource($this->csv()),
+            default => null,
+        };
+    }
+
+    /**
+     * Settings page summary: drivers and the last run of each part.
+     *
+     * @return list<string>
+     */
+    public function statusLines(): array
+    {
+        if (! $this->enabled()) {
+            return [__('Ausgeschaltet (PEOPLE_SOURCES_ENABLED).')];
+        }
+
+        $lines = [
+            __('Schüler: :driver', ['driver' => $this->students()?->driver() ?? __('keine Quelle')]),
+            __('Personal: :driver', ['driver' => $this->staff()?->driver() ?? __('keine Quelle')]),
+        ];
+
+        foreach (PeopleSyncRun::PARTS as $part) {
+            $run = PeopleSyncRun::query()->where('part', $part)->latest('started_at')->first();
+
+            if ($run !== null) {
+                $lines[] = __(':part: :status, :time', [
+                    'part' => $part,
+                    'status' => $run->status === PeopleSyncRun::FAILED ? __('fehlgeschlagen (:code)', ['code' => $run->error_code]) : $run->status,
+                    'time' => $run->started_at->timezone((string) config('app.timezone'))->format('Y-m-d H:i'),
+                ]);
+            }
+        }
+
+        return $lines;
+    }
+
+    private function csv(): CsvFile
+    {
+        return new CsvFile((string) config('people.csv.path'), (int) config('people.csv.max_bytes'));
+    }
+}

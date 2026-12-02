@@ -8,6 +8,8 @@
 
 namespace App\Settings;
 
+use App\People\SiteMapping;
+use App\People\TimeWindows;
 use App\Reports\ReportRecipients;
 use App\Support\UserPreferences;
 use Illuminate\Validation\Rule;
@@ -34,6 +36,12 @@ final class SettingsRegistry
     public const GROUP_REGIONAL = 'regional';
 
     public const GROUP_RETENTION = 'retention';
+
+    /** Students and staff for roll calls: sync windows (organisation default, per site). */
+    public const GROUP_PEOPLE = 'people';
+
+    /** Site-only mapping to the source systems (not shown in organisation settings). */
+    public const GROUP_PEOPLE_MAPPING = 'people_mapping';
 
     public const COLOR_PATTERN = '/^#[0-9a-f]{6}$/i';
 
@@ -141,6 +149,12 @@ final class SettingsRegistry
             new SettingDefinition(ReportRecipients::MONTHLY, SettingDefinition::TYPE_STRING, self::GROUP_REPORTS, [...$string(1000), 'regex:'.ReportRecipients::LIST_PATTERN], siteOverridable: true),
             new SettingDefinition(ReportRecipients::ROLL_CALL, SettingDefinition::TYPE_STRING, self::GROUP_REPORTS, [...$string(1000), 'regex:'.ReportRecipients::LIST_PATTERN], siteOverridable: true),
             new SettingDefinition('organisation.emergency.drill_warning_days', SettingDefinition::TYPE_INTEGER, self::GROUP_EMERGENCY, ['integer', 'min:1', 'max:3650'], siteOverridable: true),
+
+            // Students and staff for roll calls (docs/fork/sis-workforce-roll-call.md)
+            new SettingDefinition(SiteMapping::ATTENDANCE_WINDOWS, SettingDefinition::TYPE_STRING, self::GROUP_PEOPLE, [...$string(200), 'regex:'.TimeWindows::pattern()], siteOverridable: true),
+            new SettingDefinition(SiteMapping::SCHOOL_HOURS, SettingDefinition::TYPE_STRING, self::GROUP_PEOPLE, [...$string(200), 'regex:'.TimeWindows::pattern()], siteOverridable: true),
+            new SettingDefinition(SiteMapping::CAMPUS_CODES, SettingDefinition::TYPE_STRING, self::GROUP_PEOPLE_MAPPING, [...$string(500), 'regex:'.SiteMapping::CODE_LIST_PATTERN], siteOverridable: true),
+            new SettingDefinition(SiteMapping::LOCATION_IDS, SettingDefinition::TYPE_STRING, self::GROUP_PEOPLE_MAPPING, [...$string(500), 'regex:'.SiteMapping::CODE_LIST_PATTERN], siteOverridable: true),
 
             // Regional
             new SettingDefinition('app.locale', SettingDefinition::TYPE_LOCALE, self::GROUP_REGIONAL, ['string', Rule::in(UserPreferences::supportedLocales())], required: true),
