@@ -1,10 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <title>Edu Visitor Portal</title>
+  <title>VaMP – Visitors and Muster Point</title>
   <!-- SPDX-FileCopyrightText: 2026 Simon Grant -->
   <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
   <rect width="100" height="100" rx="22" fill="#6cc4b8"/>
   <path d="M38 8 L50 26 L62 8" fill="none" stroke="#214196" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="24" y="26" width="52" height="64" rx="10" fill="#ffffff"/>
   <circle cx="50" cy="48" r="10" fill="#214196"/>
+  <!-- Two small fangs peeking out below the head -->
+  <path d="M46.25 56.6 L47.95 56.6 L47.1 58.95 Z" fill="#ffffff" stroke="#214196" stroke-width="0.5" stroke-linejoin="round"/>
+  <path d="M52.05 56.6 L53.75 56.6 L52.9 58.95 Z" fill="#ffffff" stroke="#214196" stroke-width="0.5" stroke-linejoin="round"/>
   <path d="M33 80 C35 66 65 66 67 80 Z" fill="#214196"/>
 </svg>
