@@ -88,13 +88,19 @@ class RegisterArrival
         $workflow = $this->validator->validate($definition, $answers, $request->acceptedPolicyVersionIds);
 
         try {
-            [$visit, $visitor, $token] = DB::transaction(function () use ($request, $details, $host, $workflow, $keyHash, $returning): array {
+            [$visit, $visitor, $token] = DB::transaction(function () use ($request, $details, $host, $workflow, $keyHash, $returning, $verified): array {
                 if ($returning !== null) {
-                    // Returning visitor (confirmed on screen): keep one record, refresh its details,
-                    // and close a sign-in at this site they forgot to end, so roll call lists them once.
-                    $returning->fill(array_filter($details, fn ($value) => $value !== null))->save();
+                    // Returning visitor (confirmed on screen): keep one record and refresh what
+                    // this visitor may change (ReturningVisitors::recordUpdates).
+                    $returning->fill($this->returning->recordUpdates($returning, $details, $verified))->save();
                     $visitor = $returning;
-                    $this->closeForgottenAttendances($request, $visitor);
+
+                    // Close a sign-in at this site they forgot to end, so roll call lists them once.
+                    // Only once they proved the record: an unproved "That's me" must not sign
+                    // someone else out (listed twice is the safe side in an evacuation).
+                    if ($verified) {
+                        $this->closeForgottenAttendances($request, $visitor);
+                    }
                 } else {
                     $visitor = Visitor::query()->create([...$details, 'created_by_user_id' => null]);
                 }
@@ -151,7 +157,9 @@ class RegisterArrival
             'returning' => $returning !== null,
         ]);
 
-        $this->sendSignOutLink($request, $visitor, $token);
+        // To the address given for this sign-in (an unverified returning visitor may have typed one
+        // that is not saved to the record), else the saved one.
+        $this->sendSignOutLink($request, $visitor, $details['email'] ?? $visitor->email, $token);
 
         return new ArrivalResult($token, (string) $visitor->first_name, $this->displayName($host), false, $visit->getKey(), $visitor->getKey(), $badgeQueued);
     }
@@ -203,11 +211,11 @@ class RegisterArrival
      * allows it. Sent after the response (not queued: the plain token is never stored), and a
      * mail failure never undoes the sign-in.
      */
-    private function sendSignOutLink(ArrivalRequest $request, Visitor $visitor, string $token): void
+    private function sendSignOutLink(ArrivalRequest $request, Visitor $visitor, ?string $email, string $token): void
     {
         $settings = $this->settings->forSite($request->site);
 
-        if (blank($visitor->email) || (string) $settings->get('organisation.visitor_experience.email_sign_out_link') === '0') {
+        if (blank($email) || (string) $settings->get('organisation.visitor_experience.email_sign_out_link') === '0') {
             return;
         }
 
@@ -218,7 +226,6 @@ class RegisterArrival
             AttendanceTokens::DEPARTURE_TTL_HOURS,
         );
         $mail->locale(app()->getLocale());
-        $email = (string) $visitor->email;
         $siteId = $request->site->getKey();
         $visitorId = $visitor->getKey();
 

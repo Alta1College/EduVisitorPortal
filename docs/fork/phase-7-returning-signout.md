@@ -54,6 +54,12 @@ reason for visit off). Signatures, checkboxes and acknowledgements are always gi
   Without a saved email address, reception changes the details. Until verified, typed values
   never replace saved details or saved text answers (e.g. a card number); a **new photo** may
   always be taken, so the badge shows the person who is actually there.
+- **Until verified, "That's me" only signs in under the record** (review 2026-12, H1). An email
+  address or mobile number typed into an empty field is used for that sign-in (validation and
+  the sign-out link) but never saved to the record, so it cannot redirect the next code. Saved
+  credential answers and saved photos or files are not reused: the visitor types the credential
+  number and takes a new photo. Only an empty field that does not identify the record, such as
+  the company, may be filled in.
 - The saved photo (after verification, kiosk only) is served by `/kiosk/returning-photo` to
   enrolled kiosks of the same site only, with a 30-minute encrypted token, `no-store`.
 - A reused photo or file is copied into the new visit, so each visit keeps its own evidence and
@@ -62,8 +68,10 @@ reason for visit off). Signatures, checkboxes and acknowledgements are always gi
   mobile number, on the kiosk and on phones alike. The only cookie a phone gets is the sign-out
   cookie of a visit that is still open (below). "That's not me" returns to the lookup.
 - `RegisterArrival` reuses the confirmed visitor record (refreshing details only when verified)
-  instead of creating a duplicate, and signs them out of an earlier visit at the same site they
-  forgot to end, so roll call lists them once (audited `public.arrival.closed_previous`).
+  instead of creating a duplicate. Once verified, it also signs them out of an earlier visit at
+  the same site they forgot to end, so roll call lists them once (audited
+  `public.arrival.closed_previous`). An unverified sign-in leaves earlier visits open: listed
+  twice is the safe side in an evacuation.
 
 ## Threat model updates (Phase 4 items 4 and 5)
 

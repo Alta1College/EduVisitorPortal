@@ -34,6 +34,11 @@ use Illuminate\Support\Facades\Storage;
  *   theirs with a one-time code sent to the saved email address (ReturningVisitorCodes). Only
  *   then are the saved values shown and editable. A new photo may always be taken, so the
  *   badge shows the person who is actually there.
+ * - Until then, "That's me" only lets the visitor sign in under the record. It never adds an
+ *   email address or mobile number to the record (the email address is where codes go), never
+ *   reuses saved credential answers, files or photos (they must be given again), and never
+ *   closes the record's open sign-ins. Knowing someone's email address or mobile number is
+ *   therefore not enough to take over their record or pass their credential check.
  */
 class ReturningVisitors
 {
@@ -48,6 +53,12 @@ class ReturningVisitors
 
     /** Detail fields that can be filled from a saved record. */
     public const SAVED_FIELDS = ['first_name', 'name', 'email', 'phone', 'company'];
+
+    /**
+     * Detail fields that identify the record (lookup and the one-time code). Only a verified
+     * visitor may write them to a saved record.
+     */
+    public const IDENTITY_FIELDS = ['email', 'phone'];
 
     /**
      * Whether a lookup value is an email address or a mobile number (anything else, such as a
@@ -187,6 +198,52 @@ class ReturningVisitors
     }
 
     /**
+     * Which validated details may be written to the saved record. A verified visitor may change
+     * any of them. Otherwise only an empty field that does not identify the record may be filled
+     * (for example the company); an email address or mobile number typed into an empty field is
+     * used for this sign-in only.
+     *
+     * @param  array<string, mixed>  $details
+     * @return array<string, mixed>
+     */
+    public function recordUpdates(Visitor $visitor, array $details, bool $verified): array
+    {
+        $updates = array_filter($details, fn ($value) => $value !== null);
+
+        if ($verified) {
+            return $updates;
+        }
+
+        return array_filter(
+            $updates,
+            fn ($value, string $field): bool => blank($visitor->{$field}) && ! in_array($field, self::IDENTITY_FIELDS, true),
+            ARRAY_FILTER_USE_BOTH,
+        );
+    }
+
+    /**
+     * Saved answers this sign-in may reuse. Until the visitor is verified, credential answers and
+     * saved files or photos are left out, so the visitor gives them again: someone who only knows
+     * a phone number cannot pass another person's credential check or wear their photo.
+     *
+     * @return array<string, VisitResponse> field key => response
+     */
+    public function reusableAnswers(Visitor $visitor, WorkflowDefinition $definition, bool $verified): array
+    {
+        $saved = $this->savedAnswers($visitor, $definition);
+
+        if ($verified) {
+            return $saved;
+        }
+
+        return array_filter($saved, function (VisitResponse $response, string $key) use ($definition): bool {
+            $field = $definition->field($key)->field;
+
+            return $field->credential_type_id === null && ! in_array($field->type, FormField::FILE_TYPES, true);
+        }, ARRAY_FILTER_USE_BOTH);
+    }
+
+    /**
      * The visitor's latest answer to each remembered question in this workflow. File answers
      * count only while the evidence file still exists (it is purged after the retention period).
      *
@@ -261,8 +318,8 @@ class ReturningVisitors
     /**
      * Answers for validation: what the visitor gave, with saved answers for remembered questions
      * left empty. A saved file is copied, so this visit keeps its own evidence file. Until the
-     * visitor is verified, a saved text answer (e.g. a card number) cannot be replaced; a new
-     * photo or file can.
+     * visitor is verified, only reusableAnswers() are filled in, and a saved text answer cannot
+     * be replaced.
      *
      * @param  array<string, mixed>  $typed
      * @return array<string, mixed>
@@ -271,7 +328,7 @@ class ReturningVisitors
     {
         $merged = $typed;
 
-        foreach ($this->savedAnswers($visitor, $definition) as $key => $response) {
+        foreach ($this->reusableAnswers($visitor, $definition, $verified) as $key => $response) {
             $value = $typed[$key] ?? null;
             $locked = ! $verified && $response->file_path === null;
 

@@ -116,10 +116,11 @@ class ReturningVisitorTest extends TestCase
             // Without the emailed code, typing cannot change the saved record or answers.
             ->set('details.company', 'Somebody Else Pty Ltd')
             ->call('submitDetails')->assertHasNoErrors()->assertSet('step', 'questions')
-            ->assertSet('answers', [])->assertSet('savedAnswerKeys', ['wwcc', 'photo'])
+            // The saved photo is not reused until the visitor is verified: the badge shows who is there.
+            ->assertSet('answers', [])->assertSet('savedAnswerKeys', ['wwcc'])
             ->set('answers.wwcc', 'FAKE-999')
-            ->call('submitQuestions')->assertHasErrors('answers.reason')
-            ->set('answers.reason', 'Testing alarms')
+            ->call('submitQuestions')->assertHasErrors(['answers.reason', 'answers.photo'])
+            ->set('answers.reason', 'Testing alarms')->set('answers.photo', $this->photo())
             ->call('submitQuestions')->assertHasNoErrors()->assertSet('step', 'confirm')
             ->call('finish')->assertSet('step', 'done');
 
@@ -133,7 +134,7 @@ class ReturningVisitorTest extends TestCase
         $this->assertSame(2, DB::table('visit_visitor')->where('visitor_id', $visitor->getKey())->count());
         $this->assertSame(['WWC-123456', 'WWC-123456'], VisitResponse::query()->where('field_key', 'wwcc')->orderBy('id')->get()->map->plainValue()->all());
 
-        // The second visit keeps its own copy of the photo (evidence is purged per visit).
+        // The second visit has its own photo (evidence is purged per visit).
         $photos = VisitResponse::query()->where('field_key', 'photo')->orderBy('id')->pluck('file_path');
         $this->assertCount(2, $photos);
         $this->assertNotSame($photos[0], $photos[1]);
@@ -239,6 +240,49 @@ class ReturningVisitorTest extends TestCase
         Mail::assertNotSent(ReturningVisitorCodeMail::class);
     }
 
+    public function test_an_unverified_visitor_cannot_take_over_a_record_through_an_empty_field(): void
+    {
+        // Review 2026-12 H1: someone who knows only the mobile number confirms "That's me" and
+        // types their own address into the empty email field, hoping the next code goes to them.
+        $visitor = $this->firstVisit();
+        $visitor->forceFill(['email' => null])->save();
+        $link = app(SiteQrLinks::class)->forSite($this->site);
+
+        Livewire::test(MobileSignIn::class, ['token' => $link->token])
+            ->call('chooseType', 'contractor')
+            ->set('lookupIdentifier', '0412 345 678')->call('lookupReturning')->call('confirmReturning')
+            ->assertSet('savedFields', ['first_name', 'name', 'phone', 'company'])
+            ->set('details.email', 'someone.else@other.example')
+            ->call('submitDetails')->assertHasNoErrors()->assertSet('step', 'questions')
+            ->set('answers.reason', 'Visit')->set('answers.photo', $this->photo())
+            ->call('submitQuestions')->assertHasNoErrors()
+            ->call('finish')->assertSet('step', 'done');
+
+        // The address was used for this sign-in only: the record still has no email, and the
+        // address finds nothing.
+        $this->assertSame(1, Visitor::query()->count());
+        $this->assertNull($visitor->fresh()->email);
+        $this->assertNull(app(ReturningVisitors::class)->find('someone.else@other.example'));
+
+        // The record's earlier sign-in stays open: an unproved "That's me" signs nobody out.
+        $this->assertSame(0, DB::table('visit_visitor')->where('visitor_id', $visitor->getKey())->whereNotNull('checked_out_at')->count());
+        $this->assertDatabaseMissing('audit_events', ['action' => 'public.arrival.closed_previous']);
+    }
+
+    public function test_an_unverified_visitor_may_fill_an_empty_detail_that_does_not_identify_the_record(): void
+    {
+        $visitor = $this->firstVisit();
+        $visitor->forceFill(['company' => null])->save();
+
+        $this->assertSame(
+            ['company' => 'Spark Electrical'],
+            app(ReturningVisitors::class)->recordUpdates($visitor->fresh(), [
+                'first_name' => 'Casey', 'name' => 'Contractor', 'email' => 'other@other.example',
+                'phone' => '0499 999 999', 'company' => 'Spark Electrical',
+            ], false),
+        );
+    }
+
     public function test_declining_starts_fresh_and_the_feature_can_be_turned_off(): void
     {
         $this->firstVisit();
@@ -269,7 +313,7 @@ class ReturningVisitorTest extends TestCase
             ->assertSee(__('Das bin ich nicht'))
             ->call('confirmReturning')
             ->call('submitDetails')->assertHasNoErrors()->assertSet('step', 'questions')
-            ->assertSet('answers', [])->assertSet('savedAnswerKeys', ['wwcc', 'photo']);
+            ->assertSet('answers', [])->assertSet('savedAnswerKeys', ['wwcc']);
 
         $snapshot = json_encode($screen->snapshot['data']);
         // Whole values only: a short fragment such as '345' can turn up by chance in the
@@ -278,7 +322,7 @@ class ReturningVisitorTest extends TestCase
             $this->assertStringNotContainsString($secret, $snapshot);
         }
 
-        $screen->set('answers.reason', 'Phone visit')->call('submitQuestions')->assertHasNoErrors()
+        $screen->set('answers.reason', 'Phone visit')->set('answers.photo', $this->photo())->call('submitQuestions')->assertHasNoErrors()
             ->call('finish')->assertSet('step', 'done');
 
         $this->assertSame(1, Visitor::query()->count());
