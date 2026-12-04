@@ -34,6 +34,11 @@ use Illuminate\Support\Facades\Storage;
  *   theirs with a one-time code sent to the saved email address (ReturningVisitorCodes). Only
  *   then are the saved values shown and editable. A new photo may always be taken, so the
  *   badge shows the person who is actually there.
+ * - Until then, "That's me" only lets the visitor sign in under the record. It never adds an
+ *   email address or mobile number to the record (the email address is where codes go) and
+ *   never closes the record's open sign-ins. Saved answers (credential numbers and photos
+ *   included) are reused, but a saved text answer cannot be changed. Knowing someone's email
+ *   address or mobile number is therefore not enough to take over their record.
  */
 class ReturningVisitors
 {
@@ -48,6 +53,12 @@ class ReturningVisitors
 
     /** Detail fields that can be filled from a saved record. */
     public const SAVED_FIELDS = ['first_name', 'name', 'email', 'phone', 'company'];
+
+    /**
+     * Detail fields that identify the record (lookup and the one-time code). Only a verified
+     * visitor may write them to a saved record.
+     */
+    public const IDENTITY_FIELDS = ['email', 'phone'];
 
     /**
      * Whether a lookup value is an email address or a mobile number (anything else, such as a
@@ -184,6 +195,30 @@ class ReturningVisitors
         }
 
         return $merged;
+    }
+
+    /**
+     * Which validated details may be written to the saved record. A verified visitor may change
+     * any of them. Otherwise only an empty field that does not identify the record may be filled
+     * (for example the company); an email address or mobile number typed into an empty field is
+     * used for this sign-in only.
+     *
+     * @param  array<string, mixed>  $details
+     * @return array<string, mixed>
+     */
+    public function recordUpdates(Visitor $visitor, array $details, bool $verified): array
+    {
+        $updates = array_filter($details, fn ($value) => $value !== null);
+
+        if ($verified) {
+            return $updates;
+        }
+
+        return array_filter(
+            $updates,
+            fn ($value, string $field): bool => blank($visitor->{$field}) && ! in_array($field, self::IDENTITY_FIELDS, true),
+            ARRAY_FILTER_USE_BOTH,
+        );
     }
 
     /**

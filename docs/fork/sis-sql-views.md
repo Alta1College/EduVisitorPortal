@@ -83,12 +83,20 @@ CREATE VIEW dbo.vp_attendance_today AS
   SELECT <student id> AS student_id, <session> AS session,
          CASE <attendance code> WHEN <present codes> THEN 'present'
                                 WHEN <late codes> THEN 'late'
-                                ELSE 'absent' END AS status,
+                                WHEN <absent codes> THEN 'absent'
+                                ELSE NULL END AS status, -- never ELSE 'absent'
          <marked time> AS marked_at
   FROM <roll marks table>
   WHERE <marked time> >= CAST(CAST(SYSDATETIME() AS date) AS datetime2);
 GO
 ```
+
+> **Warning: map to `absent` only the codes that mean the student is definitely not on site.**
+> The emergency roll call leaves `absent` students off the list. Any other code, such as
+> excursion, sick bay, at the office, a part-day code or a code added to the SIS later, must fall
+> through to `NULL`. A `NULL` status is skipped and counted in the sync run, and the student stays
+> on the roll call as "not marked", which is the safe outcome in an evacuation. Review the code
+> list whenever the SIS adds an attendance code.
 
 ## 2. Create a read-only login
 

@@ -12,12 +12,14 @@ use App\Audit\AuditEvent;
 use App\Models\Site;
 use App\Settings\Models\AppSetting;
 use App\Settings\SettingsRepository;
+use App\Settings\SettingsServiceProvider;
 use App\Support\UserPreferences;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
+use Mockery;
 use Tests\TestCase;
 
 class SettingsRepositoryTest extends TestCase
@@ -171,5 +173,27 @@ class SettingsRepositoryTest extends TestCase
         Site::query()->where('slug', Site::DEFAULT_SLUG)->delete();
 
         $this->assertSame('Australia/Perth', Site::default()->timezone);
+    }
+
+    public function test_the_overlay_is_skipped_while_the_configuration_is_being_cached(): void
+    {
+        // config:cache boots a fresh application and serialises its config. If the stored values
+        // were overlaid first, they would be cached as the env defaults, and clearing a setting
+        // would fall back to the value stored at the last restart.
+        $argv = $_SERVER['argv'] ?? [];
+
+        try {
+            foreach (['config:cache' => false, 'optimize' => false, 'queue:work' => true] as $command => $overlaid) {
+                $_SERVER['argv'] = ['artisan', $command];
+
+                $repository = Mockery::mock(SettingsRepository::class);
+                $repository->shouldReceive('applyOverlay')->times($overlaid ? 1 : 0);
+                $this->app->instance(SettingsRepository::class, $repository);
+
+                (new SettingsServiceProvider($this->app))->overlayStoredSettings();
+            }
+        } finally {
+            $_SERVER['argv'] = $argv;
+        }
     }
 }

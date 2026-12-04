@@ -187,7 +187,8 @@ class CredentialsTest extends TestCase
         $this->assertSame(VisitorCredential::SOURCE_IMPORT, $credential->source);
 
         // First visit: found by mobile; the WWCC number is already on file (sensitive, so marked
-        // "saved" rather than shown) and nothing has to be typed.
+        // "saved" rather than shown) and nothing has to be typed. Until verified, a typed number
+        // cannot change it.
         $screen = Livewire::withCookie(KioskDevices::COOKIE, $this->secret)->test(KioskScreen::class)
             ->call('chooseType', 'relief')
             ->set('lookupIdentifier', '0400111222')->call('lookupReturning')
@@ -195,7 +196,8 @@ class CredentialsTest extends TestCase
             ->call('submitDetails')->assertHasNoErrors()->assertSet('step', 'questions')
             ->assertSet('savedAnswerKeys', ['wwcc']);
         $this->assertStringNotContainsString('7777777C', json_encode($screen->snapshot['data']));
-        $screen->call('submitQuestions')->assertHasNoErrors()
+        $screen->set('answers.wwcc', '9999999Z')
+            ->call('submitQuestions')->assertHasNoErrors()
             ->call('finish')->assertSet('step', 'done');
 
         $this->assertSame(1, Visitor::query()->count());
