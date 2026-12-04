@@ -36,9 +36,9 @@ use Illuminate\Support\Facades\Storage;
  *   badge shows the person who is actually there.
  * - Until then, "That's me" only lets the visitor sign in under the record. It never adds an
  *   email address or mobile number to the record (the email address is where codes go), never
- *   reuses saved credential answers, files or photos (they must be given again), and never
- *   closes the record's open sign-ins. Knowing someone's email address or mobile number is
- *   therefore not enough to take over their record or pass their credential check.
+ *   reuses saved files or photos (they must be given again), and never closes the record's
+ *   open sign-ins. Saved credential answers are reused but cannot be changed. Knowing someone's
+ *   email address or mobile number is therefore not enough to take over their record.
  */
 class ReturningVisitors
 {
@@ -222,9 +222,10 @@ class ReturningVisitors
     }
 
     /**
-     * Saved answers this sign-in may reuse. Until the visitor is verified, credential answers and
-     * saved files or photos are left out, so the visitor gives them again: someone who only knows
-     * a phone number cannot pass another person's credential check or wear their photo.
+     * Saved answers this sign-in may reuse. Until the visitor is verified, saved files and photos
+     * are left out, so the visitor gives them again: someone who only knows a phone number cannot
+     * wear another person's photo. Saved text answers, credential numbers included, are reused
+     * but locked (mergeAnswers).
      *
      * @return array<string, VisitResponse> field key => response
      */
@@ -239,7 +240,7 @@ class ReturningVisitors
         return array_filter($saved, function (VisitResponse $response, string $key) use ($definition): bool {
             $field = $definition->field($key)->field;
 
-            return $field->credential_type_id === null && ! in_array($field->type, FormField::FILE_TYPES, true);
+            return ! in_array($field->type, FormField::FILE_TYPES, true);
         }, ARRAY_FILTER_USE_BOTH);
     }
 

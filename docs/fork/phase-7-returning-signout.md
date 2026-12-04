@@ -57,8 +57,8 @@ reason for visit off). Signatures, checkboxes and acknowledgements are always gi
 - **Until verified, "That's me" only signs in under the record** (review 2026-12, H1). An email
   address or mobile number typed into an empty field is used for that sign-in (validation and
   the sign-out link) but never saved to the record, so it cannot redirect the next code. Saved
-  credential answers and saved photos or files are not reused: the visitor types the credential
-  number and takes a new photo. Only an empty field that does not identify the record, such as
+  photos and files are not reused: the visitor takes a new photo. Saved credential numbers are
+  reused but cannot be changed. Only an empty field that does not identify the record, such as
   the company, may be filled in.
 - The saved photo (after verification, kiosk only) is served by `/kiosk/returning-photo` to
   enrolled kiosks of the same site only, with a 30-minute encrypted token, `no-store`.
