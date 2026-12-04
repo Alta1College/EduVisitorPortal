@@ -116,11 +116,10 @@ class ReturningVisitorTest extends TestCase
             // Without the emailed code, typing cannot change the saved record or answers.
             ->set('details.company', 'Somebody Else Pty Ltd')
             ->call('submitDetails')->assertHasNoErrors()->assertSet('step', 'questions')
-            // The saved photo is not reused until the visitor is verified: the badge shows who is there.
-            ->assertSet('answers', [])->assertSet('savedAnswerKeys', ['wwcc'])
+            ->assertSet('answers', [])->assertSet('savedAnswerKeys', ['wwcc', 'photo'])
             ->set('answers.wwcc', 'FAKE-999')
-            ->call('submitQuestions')->assertHasErrors(['answers.reason', 'answers.photo'])
-            ->set('answers.reason', 'Testing alarms')->set('answers.photo', $this->photo())
+            ->call('submitQuestions')->assertHasErrors('answers.reason')
+            ->set('answers.reason', 'Testing alarms')
             ->call('submitQuestions')->assertHasNoErrors()->assertSet('step', 'confirm')
             ->call('finish')->assertSet('step', 'done');
 
@@ -134,7 +133,7 @@ class ReturningVisitorTest extends TestCase
         $this->assertSame(2, DB::table('visit_visitor')->where('visitor_id', $visitor->getKey())->count());
         $this->assertSame(['WWC-123456', 'WWC-123456'], VisitResponse::query()->where('field_key', 'wwcc')->orderBy('id')->get()->map->plainValue()->all());
 
-        // The second visit has its own photo (evidence is purged per visit).
+        // The second visit keeps its own copy of the photo (evidence is purged per visit).
         $photos = VisitResponse::query()->where('field_key', 'photo')->orderBy('id')->pluck('file_path');
         $this->assertCount(2, $photos);
         $this->assertNotSame($photos[0], $photos[1]);
@@ -313,7 +312,7 @@ class ReturningVisitorTest extends TestCase
             ->assertSee(__('Das bin ich nicht'))
             ->call('confirmReturning')
             ->call('submitDetails')->assertHasNoErrors()->assertSet('step', 'questions')
-            ->assertSet('answers', [])->assertSet('savedAnswerKeys', ['wwcc']);
+            ->assertSet('answers', [])->assertSet('savedAnswerKeys', ['wwcc', 'photo']);
 
         $snapshot = json_encode($screen->snapshot['data']);
         // Whole values only: a short fragment such as '345' can turn up by chance in the
@@ -322,7 +321,7 @@ class ReturningVisitorTest extends TestCase
             $this->assertStringNotContainsString($secret, $snapshot);
         }
 
-        $screen->set('answers.reason', 'Phone visit')->set('answers.photo', $this->photo())->call('submitQuestions')->assertHasNoErrors()
+        $screen->set('answers.reason', 'Phone visit')->call('submitQuestions')->assertHasNoErrors()
             ->call('finish')->assertSet('step', 'done');
 
         $this->assertSame(1, Visitor::query()->count());

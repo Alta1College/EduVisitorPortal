@@ -225,7 +225,7 @@ trait RecognisesReturningVisitors
 
         $definition = $this->definition();
 
-        foreach ($returning->reusableAnswers($visitor, $definition, $this->showsSavedValues()) as $key => $response) {
+        foreach ($returning->savedAnswers($visitor, $definition) as $key => $response) {
             $field = $definition->field($key)->field;
 
             if ($this->showsSavedValues() && $response->file_path === null && ! $field->is_sensitive) {

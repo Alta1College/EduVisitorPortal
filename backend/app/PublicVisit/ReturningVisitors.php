@@ -35,10 +35,10 @@ use Illuminate\Support\Facades\Storage;
  *   then are the saved values shown and editable. A new photo may always be taken, so the
  *   badge shows the person who is actually there.
  * - Until then, "That's me" only lets the visitor sign in under the record. It never adds an
- *   email address or mobile number to the record (the email address is where codes go), never
- *   reuses saved files or photos (they must be given again), and never closes the record's
- *   open sign-ins. Saved credential answers are reused but cannot be changed. Knowing someone's
- *   email address or mobile number is therefore not enough to take over their record.
+ *   email address or mobile number to the record (the email address is where codes go) and
+ *   never closes the record's open sign-ins. Saved answers (credential numbers and photos
+ *   included) are reused, but a saved text answer cannot be changed. Knowing someone's email
+ *   address or mobile number is therefore not enough to take over their record.
  */
 class ReturningVisitors
 {
@@ -222,29 +222,6 @@ class ReturningVisitors
     }
 
     /**
-     * Saved answers this sign-in may reuse. Until the visitor is verified, saved files and photos
-     * are left out, so the visitor gives them again: someone who only knows a phone number cannot
-     * wear another person's photo. Saved text answers, credential numbers included, are reused
-     * but locked (mergeAnswers).
-     *
-     * @return array<string, VisitResponse> field key => response
-     */
-    public function reusableAnswers(Visitor $visitor, WorkflowDefinition $definition, bool $verified): array
-    {
-        $saved = $this->savedAnswers($visitor, $definition);
-
-        if ($verified) {
-            return $saved;
-        }
-
-        return array_filter($saved, function (VisitResponse $response, string $key) use ($definition): bool {
-            $field = $definition->field($key)->field;
-
-            return ! in_array($field->type, FormField::FILE_TYPES, true);
-        }, ARRAY_FILTER_USE_BOTH);
-    }
-
-    /**
      * The visitor's latest answer to each remembered question in this workflow. File answers
      * count only while the evidence file still exists (it is purged after the retention period).
      *
@@ -319,8 +296,8 @@ class ReturningVisitors
     /**
      * Answers for validation: what the visitor gave, with saved answers for remembered questions
      * left empty. A saved file is copied, so this visit keeps its own evidence file. Until the
-     * visitor is verified, only reusableAnswers() are filled in, and a saved text answer cannot
-     * be replaced.
+     * visitor is verified, a saved text answer (e.g. a card number) cannot be replaced; a new
+     * photo or file can.
      *
      * @param  array<string, mixed>  $typed
      * @return array<string, mixed>
@@ -329,7 +306,7 @@ class ReturningVisitors
     {
         $merged = $typed;
 
-        foreach ($this->reusableAnswers($visitor, $definition, $verified) as $key => $response) {
+        foreach ($this->savedAnswers($visitor, $definition) as $key => $response) {
             $value = $typed[$key] ?? null;
             $locked = ! $verified && $response->file_path === null;
 
