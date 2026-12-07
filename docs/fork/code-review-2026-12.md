@@ -15,6 +15,16 @@ compared with `docs/fork/upstream-patches.md`. Untouched upstream code is out of
 No application code was changed in this pass. Each finding gives a fix; which fixes to make is a
 separate decision.
 
+## Status
+
+| Finding | Status |
+|---|---|
+| H1 | Fixed in PR 30. Until verified, a returning visitor cannot save an email address or mobile number to the record or close its open sign-ins. Saved answers (credential numbers and photo included) are still reused but cannot be changed: an accepted risk. |
+| H2, H3 | Fixed in PR 30. |
+| M6, M7, M11, M17, M20, M21, L2, L3, L6, L10, L24–L27 | Fixed in the quick-wins PR. L6 also fixed Graph paging, which never followed `@odata.nextLink` (only the first 999 members of a group were read). |
+| M19 | Open: needs the one-time `-s ours` merge on `develop`. |
+| Others | Open. |
+
 ## Baseline
 
 | Check | Result |

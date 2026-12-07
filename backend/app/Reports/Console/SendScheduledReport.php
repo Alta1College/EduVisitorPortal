@@ -42,9 +42,10 @@ class SendScheduledReport extends Command
 
         foreach ($sent as $group) {
             // Count only: addresses stay out of logs.
-            $this->info(sprintf('%s: %d recipient(s) for %s', $this->option('dry-run') ? 'Would send' : 'Sent', count($group['emails']), implode(', ', $group['sites'])));
+            $line = sprintf('%s: %d recipient(s) for %s', $group['failed'] ? 'Failed' : ($this->option('dry-run') ? 'Would send' : 'Sent'), count($group['emails']), implode(', ', $group['sites']));
+            $group['failed'] ? $this->error($line) : $this->info($line);
         }
 
-        return self::SUCCESS;
+        return collect($sent)->contains('failed', true) ? self::FAILURE : self::SUCCESS;
     }
 }

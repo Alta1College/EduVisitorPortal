@@ -117,3 +117,17 @@ upstream merges can be reviewed quickly. New files added by the fork are not lis
 | `backend/resources/views/layouts/navigation.blade.php` | "Roll call" link (desktop and mobile), shown with `Mark:RollCallGroup` and without `Run:RollCall` | Teachers and wardens reach the group pages of a running roll call | SIS roll call (PR 4) | No |
 | `backend/resources/views/filament/sidebar-footer.blade.php` | "About" link above the user box, to the fork's About page (`App\Filament\Pages\About`) | Name, version, licence and attribution in the admin area | Branding | No |
 | `backend/composer.lock`, `backend/public/{css,js}/filament/**` | Filament 5.12.0 → 5.12.3 (published assets refreshed by `filament:upgrade`) | Security advisories GHSA-qvqf-qc49-v7f8, GHSA-qv43-q4qj-j3gv, GHSA-fr8x-76r5-v8vj (fixed in 5.12.1) | Security | Superseded by upstream when it updates |
+| `backend/app/Console/Commands/PurgeExpiredVisits.php` | Skips visits on legal hold (`notOnLegalHold()`); visitors on the credential register are not purged as orphans (`withoutCredentials()`) | Legal holds without an end date protect evidence; imported credential holders may never have visited (v1.0.1) | v1.0.1 | Could offer |
+| `backend/app/Models/Visit.php` | New `onLegalHold` / `notOnLegalHold` scopes (semantics of upstream's hold check unchanged) | One definition of an active legal hold, shared with the evidence purge | v1.0.1 | Could offer |
+| `backend/app/Livewire/Portal/VisitShowPage.php` | Time range shown as `09:00–10:00` instead of `09:00 bis 10:00` | German word showed in every language | fix | Yes |
+| `visitors` table (migration, no file edit) | Additive nullable indexed column `phone_tail` (`2026_11_24_100000_fork_add_phone_tail_to_visitors.php`) | Indexed returning-visitor lookup by mobile number | 7 | No |
+| `SECURITY.md` | Supported-versions table: latest release and `develop` | Matches this project's release branches | Release setup | No |
+| `.gitignore` | Server-only Caddy sites; `.local/` (a deployment's own configuration) | Keep deployment files out of the repository (rules 2 and 9) | Deploy, review 2026-12 | No |
+| `backend/.gitignore`, `backend/test-results/.last-run.json` (deleted) | Playwright output ignored; the committed result file removed | Test output does not belong in the repository | Release setup | Yes |
+| `docs/decisions.md` | Notes that the German `README.de.md` was removed | Public docs are English | Release setup | No |
+| `docs/scheduler.md` | Legal-hold rule of the evidence purge | Documents the v1.0.1 behaviour | v1.0.1 | Could offer |
+| `.github/ISSUE_TEMPLATE/documentation.yml` | Placeholder no longer mentions `README.de.md` | File removed | Release setup | No |
+| `.dockerignore` | Excludes every `backend/.env*` file except the examples, and stray PHP files in `backend/storage/framework/` | Keep local env files and debug scripts out of the image (rule 9) | review 2026-12 | Yes |
+| `backend/app/Notifications/Host/{GuestCheckedInMailNotification,VisitCreated,VisitReminderDaily}.php` | `public array $backoff = [30, 120]` | Spaces out the queue's retries after a Teams 429 or 5xx | review 2026-12 | Could offer |
+| `backend/config/services.php`, `backend/.env.example`, `docker-compose.demo.yml` | `GITHUB_REPO_URL` removed | Its only reader, upstream's GitHub widget, was removed | review 2026-12 | No |
+| `backend/config/security.php` | Blank line after the licence comment removed | Pint's `no_blank_lines_after_phpdoc` rule (the fork's style check) | Release setup | No |

@@ -1,3 +1,5 @@
+{{-- SPDX-FileCopyrightText: 2026 Simon Grant --}}
+{{-- SPDX-License-Identifier: GPL-3.0-or-later --}}
 @php
     /** @var \App\Credentials\VisitorCredential|null $credential */
     /** @var \App\Models\Visitor $visitor */

@@ -53,8 +53,9 @@ return [
         'scopes' => env('READY_WORKFORCE_SCOPES', 'Employee:Read Roster:Read Clocking:Read'),
         // Ready Workforce times carry no offset; they are in the organisation's local time.
         'timezone' => env('READY_WORKFORCE_TIMEZONE'),
-        // Read each employee's mobile number (one request per employee, nightly).
-        'mobile_numbers' => (bool) env('READY_WORKFORCE_MOBILE_NUMBERS', true),
+        // Read each employee's mobile number (one request per employee, nightly). Off by default:
+        // nothing uses staff mobiles until staff emergency SMS is built (review 2026-12, M17).
+        'mobile_numbers' => (bool) env('READY_WORKFORCE_MOBILE_NUMBERS', false),
         'page_size' => (int) env('READY_WORKFORCE_PAGE_SIZE', 200),
         'timeout' => (int) env('READY_WORKFORCE_TIMEOUT', 20),
     ],

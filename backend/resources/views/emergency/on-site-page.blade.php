@@ -1,3 +1,5 @@
+{{-- SPDX-FileCopyrightText: 2026 Simon Grant --}}
+{{-- SPDX-License-Identifier: GPL-3.0-or-later --}}
 <div class="grid min-w-0 gap-5" wire:poll.15s>
     <section class="flex flex-wrap items-end justify-between gap-4 rounded-box border border-base-300 bg-base-100 p-5">
         <div class="flex flex-col gap-2">

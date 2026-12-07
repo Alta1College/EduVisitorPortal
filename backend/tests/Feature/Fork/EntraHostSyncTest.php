@@ -42,6 +42,12 @@ class EntraHostSyncTest extends TestCase
 
     private bool $rejectCredentials = false;
 
+    /** Every page of members links to another page (a malformed or enormous group). */
+    private bool $endlessPaging = false;
+
+    /** @var array<string, list<array<string, mixed>>> group ID => users Graph returns on a second page */
+    private array $secondPages = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -76,7 +82,13 @@ class EntraHostSyncTest extends TestCase
 
             foreach ($this->groups as $groupId => $users) {
                 if (str_contains($request->url(), "/groups/{$groupId}/transitiveMembers")) {
-                    return Http::response(['value' => $users]);
+                    if (isset($this->secondPages[$groupId])) {
+                        return str_contains($request->url(), 'skiptoken=page2')
+                            ? Http::response(['value' => $this->secondPages[$groupId]])
+                            : Http::response(['value' => $users, '@odata.nextLink' => $request->url().'&$skiptoken=page2']);
+                    }
+
+                    return Http::response(['value' => $users] + ($this->endlessPaging ? ['@odata.nextLink' => $request->url()] : []));
                 }
             }
 
@@ -183,6 +195,29 @@ class EntraHostSyncTest extends TestCase
 
         $this->assertSame($before, User::query()->where('is_active', true)->count());
         $this->assertSame(3, DirectoryAccount::query()->count());
+        $this->assertDatabaseHas('audit_events', ['action' => 'host_directory.sync_failed', 'result' => AuditEvent::RESULT_FAILURE]);
+    }
+
+    public function test_members_on_later_pages_are_read(): void
+    {
+        $this->secondPages[self::CENTRAL_GROUP] = [$this->entraUser('d4', 'Dev', 'Patel', 'dev@school.test')];
+
+        $this->artisan('visitorportal:hosts:sync-entra')->assertSuccessful();
+
+        $this->assertTrue(User::query()->where('email', 'dev@school.test')->where('is_active', true)->exists());
+        $this->assertTrue(User::query()->where('email', 'ada@school.test')->where('is_active', true)->exists());
+    }
+
+    public function test_a_group_too_large_to_read_completely_changes_nothing(): void
+    {
+        $this->artisan('visitorportal:hosts:sync-entra')->assertSuccessful();
+        $before = User::query()->where('is_active', true)->count();
+
+        // Without the cap, the members not read would be deactivated.
+        $this->endlessPaging = true;
+        $this->artisan('visitorportal:hosts:sync-entra')->expectsOutputToContain('pages of members')->assertFailed();
+
+        $this->assertSame($before, User::query()->where('is_active', true)->count());
         $this->assertDatabaseHas('audit_events', ['action' => 'host_directory.sync_failed', 'result' => AuditEvent::RESULT_FAILURE]);
     }
 

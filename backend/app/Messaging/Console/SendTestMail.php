@@ -35,8 +35,8 @@ class SendTestMail extends Command
 
         try {
             Mail::mailer($mailer)->raw(
-                'This is a test message from '.config('app.name').'. If you can read it, visitor emails such as sign-out links will be delivered.',
-                fn ($message) => $message->to($to)->subject(config('app.name').' test email'),
+                'This is a test message from '.config('branding.name').'. If you can read it, visitor emails such as sign-out links will be delivered.',
+                fn ($message) => $message->to($to)->subject(config('branding.name').' test email'),
             );
         } catch (Throwable $e) {
             $this->error('Sending failed via "'.$mailer.'": '.$e->getMessage());

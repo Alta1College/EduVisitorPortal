@@ -129,7 +129,14 @@ class BadgePrinting
     {
         try {
             $this->send($printer, BadgeContent::sample($printer->site));
-        } catch (BadgePrintException $e) {
+        } catch (Throwable $e) {
+            // Anything else (e.g. an image the encoder cannot read) is still a failed test print,
+            // recorded on the printer, not a server error (review 2026-12, L3).
+            if (! $e instanceof BadgePrintException) {
+                report($e);
+                $e = new BadgePrintException(__('Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.'));
+            }
+
             $this->recordFailure($printer, $e->getMessage(), null, null);
 
             throw $e;

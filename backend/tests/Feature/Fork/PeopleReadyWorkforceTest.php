@@ -66,6 +66,7 @@ class PeopleReadyWorkforceTest extends TestCase
     public function test_staff_list_uses_preferred_names_and_keeps_only_the_mobile(): void
     {
         $this->fakeApi();
+        config(['people.workforce.mobile_numbers' => true]);
 
         $this->artisan('visitorportal:people:sync', ['part' => 'staff'])->assertSuccessful();
 
@@ -122,7 +123,6 @@ class PeopleReadyWorkforceTest extends TestCase
             };
         };
         $this->fakeApi();
-        config(['people.workforce.mobile_numbers' => false]);
 
         $this->artisan('visitorportal:people:sync', ['part' => 'staff'])->assertSuccessful();
 

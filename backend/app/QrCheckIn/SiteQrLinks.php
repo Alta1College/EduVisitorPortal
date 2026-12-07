@@ -17,6 +17,7 @@ use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\Fill;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
@@ -44,8 +45,8 @@ class SiteQrLinks
     }
 
     /**
-     * The enabled link for a token, or null. Constant-time enough: the lookup is by unique index
-     * on a 190-bit random value, so timing reveals nothing useful.
+     * The enabled link for a token at an active site, or null. Constant-time enough: the lookup
+     * is by unique index on a 190-bit random value, so timing reveals nothing useful.
      */
     public function find(string $token): ?SiteQrLink
     {
@@ -53,17 +54,23 @@ class SiteQrLinks
             return null;
         }
 
-        return SiteQrLink::query()->with('site')->where('token', $token)->where('is_enabled', true)->first();
+        return SiteQrLink::query()->with('site')->where('token', $token)->where('is_enabled', true)->whereHas('site', self::activeSite(...))->first();
     }
 
     public function enabledForSite(Site $site): ?SiteQrLink
     {
-        return SiteQrLink::query()->where('site_id', $site->getKey())->where('is_enabled', true)->first();
+        return SiteQrLink::query()->where('site_id', $site->getKey())->where('is_enabled', true)->whereHas('site', self::activeSite(...))->first();
+    }
+
+    /** A deactivated site takes no sign-ins on any channel, as kiosks already do (review 2026-12, M7). */
+    private static function activeSite(Builder $query): void
+    {
+        $query->where('is_active', true);
     }
 
     /**
      * Absolute address of the link. Uses the "public address" setting when set (the address
-     * visitors' phones can reach), otherwise the address this page was opened on.
+     * visitors' phones can reach), otherwise APP_URL.
      */
     public function url(SiteQrLink $link): string
     {

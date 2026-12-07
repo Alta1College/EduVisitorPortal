@@ -272,8 +272,10 @@ are visible afterwards.
 
 ## Emergency messages
 
-- **Staff:** in a real emergency, staff on the snapshot with a mobile number get the same
-  emergency SMS as visitors, through MessagePort. Not in drills. Outcomes show on the Staff tab.
+- **Staff (not built yet):** in a real emergency, staff on the snapshot with a mobile number get
+  the same emergency SMS as visitors, through MessagePort. Not in drills. Outcomes show on the
+  Staff tab. Until this is built, `READY_WORKFORCE_MOBILE_NUMBERS` stays `false` and no staff
+  mobiles are read (review 2026-12, M17).
 - **Students:** never messaged.
 - **Visitors:** unchanged.
 - `emergency_notifications` gets a link to the new person rows; masking and retries work as now.
@@ -317,7 +319,7 @@ For the Risk and Compliance review:
 | Student name, year level, house group | Account for students in an emergency | Staff with roll call access at that site | While enrolled. Removed by the nightly sync after they leave (7 days). |
 | Today's attendance (present or absent) | Leave absent students off | Same | Today only. |
 | Staff name, roster today, leave today (yes/no only), relief clock-in | Account for staff | Same | Today only (staff list while employed). |
-| Staff mobile | Emergency SMS | Never shown; masked on the board | While employed. Encrypted at rest. |
+| Staff mobile (only once staff SMS is built) | Emergency SMS | Never shown; masked on the board | While employed. Encrypted at rest. Not collected by default. |
 | Roll call snapshots and marks | Record of the emergency or drill | Same | Visit retention period, as now. |
 
 - No medical, family, address, date of birth or photo data is read.

@@ -237,11 +237,19 @@ class RollCalls
 
     public function end(RollCall $rollCall, User $user): void
     {
-        if (! $rollCall->isOpen()) {
+        // Conditional update: when two leads end it at once, only one ends it, audits and sends the
+        // report (review 2026-12, L10).
+        $endedAt = now();
+        $ended = RollCall::query()->whereKey($rollCall->getKey())->whereNull('ended_at')
+            ->update(['ended_at' => $endedAt, 'ended_by_user_id' => $user->getKey(), 'updated_at' => $endedAt]);
+
+        if ($ended !== 1) {
+            $rollCall->refresh();
+
             return;
         }
 
-        $rollCall->forceFill(['ended_at' => now(), 'ended_by_user_id' => $user->getKey()])->save();
+        $rollCall->forceFill(['ended_at' => $endedAt, 'ended_by_user_id' => $user->getKey(), 'updated_at' => $endedAt])->syncOriginal();
         $this->audit->record('roll_call.ended', subject: $rollCall, site: $rollCall->site_id, context: $rollCall->counts(), actorUserId: $user->getKey());
 
         // The record of the drill or emergency goes to the site's roll-call report recipients.

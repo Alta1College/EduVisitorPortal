@@ -8,6 +8,7 @@
 
 namespace App\Reports;
 
+use App\Audit\AuditEvent;
 use App\Audit\AuditLogger;
 use App\Credentials\Livewire\CredentialsPage;
 use App\Emergency\RollCall;
@@ -16,8 +17,10 @@ use App\Models\Site;
 use Carbon\CarbonInterval;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Builds and sends the emailed reports: weekly summary, monthly compliance, and the record of a
@@ -37,9 +40,10 @@ class Reports
     ) {}
 
     /**
-     * Send a scheduled report to every recipient group.
+     * Send a scheduled report to every recipient group. A group that fails (mail error, report
+     * error) is audited and skipped, so the other groups still get theirs (review 2026-12, M11).
      *
-     * @return list<array{emails: list<string>, sites: list<string>}> what was sent
+     * @return list<array{emails: list<string>, sites: list<string>, failed: bool}> what was sent
      */
     public function sendScheduled(string $report, ?Carbon $now = null, bool $dryRun = false): array
     {
@@ -47,21 +51,39 @@ class Reports
         $setting = $report === self::WEEKLY ? ReportRecipients::WEEKLY : ReportRecipients::MONTHLY;
 
         foreach ($this->recipients->groups($setting) as $group) {
-            $sent[] = ['emails' => $group['emails'], 'sites' => $group['sites']->pluck('name')->all()];
+            $entry = ['emails' => $group['emails'], 'sites' => $group['sites']->pluck('name')->all(), 'failed' => false];
+            $siteIds = $group['sites']->map(fn (Site $site): int => (int) $site->getKey())->all();
 
             if ($dryRun) {
+                $sent[] = $entry;
+
                 continue;
             }
 
-            $mail = $report === self::WEEKLY ? $this->weekly($group['sites'], $now) : $this->monthly($group['sites'], $now);
-            Mail::to($group['emails'])->send($mail);
+            try {
+                $mail = $report === self::WEEKLY ? $this->weekly($group['sites'], $now) : $this->monthly($group['sites'], $now);
+                Mail::to($group['emails'])->send($mail);
+            } catch (Throwable $e) {
+                // The class only: a mail transport message can repeat the recipient addresses.
+                Log::warning('Scheduled report failed for one recipient group.', ['report' => $report, 'sites' => $siteIds, 'exception' => $e::class]);
+                $this->audit->record('report.failed', result: AuditEvent::RESULT_FAILURE, context: [
+                    'report' => $report,
+                    'sites' => $siteIds,
+                    'recipients' => count($group['emails']),
+                    'exception' => $e::class,
+                ]);
+                $sent[] = ['failed' => true] + $entry;
+
+                continue;
+            }
 
             $this->audit->record('report.sent', context: [
                 'report' => $report,
-                'sites' => $group['sites']->map(fn (Site $site): int => (int) $site->getKey())->all(),
+                'sites' => $siteIds,
                 'recipients' => count($group['emails']),
                 'pdf' => ! $mail->pdfMissing,
             ]);
+            $sent[] = $entry;
         }
 
         return $sent;

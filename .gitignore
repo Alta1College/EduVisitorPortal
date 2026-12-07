@@ -64,3 +64,6 @@ auth.json
 
 # Server-only Caddy sites (docker/caddy/sites/README.md)
 docker/caddy/sites/*.caddy
+
+# A deployment's own configuration (CLAUDE.md rule 2); never committed
+.local/

@@ -50,9 +50,10 @@ class AboutPageTest extends TestCase
 
     public function test_the_name_falls_back_when_branding_is_empty(): void
     {
-        config(['branding.name' => '  ']);
+        // No product name in code (rule 10): an empty branding name falls back to APP_NAME.
+        config(['branding.name' => '  ', 'app.name' => 'Fallback Portal']);
 
-        Livewire::actingAs($this->admin())->test(About::class)->assertSee('VaMP');
+        Livewire::actingAs($this->admin())->test(About::class)->assertSee('Fallback Portal');
     }
 
     public function test_the_english_tagline_and_version_come_from_one_place(): void

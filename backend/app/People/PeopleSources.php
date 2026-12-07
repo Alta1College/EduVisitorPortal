@@ -60,7 +60,7 @@ class PeopleSources
                 'client_secret' => config('people.workforce.client_secret'),
                 'scopes' => (string) config('people.workforce.scopes'),
                 'timezone' => (string) (config('people.workforce.timezone') ?: config('app.timezone')),
-                'mobile_numbers' => (bool) config('people.workforce.mobile_numbers', true),
+                'mobile_numbers' => (bool) config('people.workforce.mobile_numbers', false),
                 'page_size' => (int) config('people.workforce.page_size', 200),
                 'timeout' => (int) config('people.workforce.timeout', 20),
             ]),
