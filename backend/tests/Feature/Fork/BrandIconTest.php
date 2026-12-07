@@ -30,6 +30,15 @@ class BrandIconTest extends TestCase
         $this->assertSame('VaMP', json_decode((string) file_get_contents(public_path('site.webmanifest')), true)['name']);
     }
 
+    public function test_the_sign_in_page_is_headed_by_the_product_name(): void
+    {
+        config(['branding.name' => 'Northside Visitors']);
+
+        $this->get('/login')->assertOk()
+            ->assertSeeInOrder(['<h1 class="mt-0 text-center', 'Northside Visitors', '</h1>'], false)
+            ->assertDontSee(__('Visitor portal'));
+    }
+
     public function test_the_portal_header_shows_only_the_logo(): void
     {
         $user = (new PermissionHelper)->getUser();

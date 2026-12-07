@@ -51,7 +51,7 @@ upstream merges can be reviewed quickly. New files added by the fork are not lis
 | `form_fields` table (migration, no file edit) | Additive nullable `credential_type_id` | Link a question to a credential type | Credentials | No |
 | `docker-compose.prod.yml` | `MAIL_MAILER` configurable (default `smtp`), `MAIL_HOST`/`MAIL_PORT` optional; app, queue and scheduler also read an optional `app.env` | Microsoft Graph mail and fork settings (Entra sync, visitor defaults) in production | Deploy | Could offer |
 | `backend/config/sso.php` | `login_email_placeholder` (env `LOGIN_EMAIL_PLACEHOLDER`, default the upstream example) | Instance-specific example address on the login form | Login | No |
-| `backend/resources/views/auth/login.blade.php` | E-mail placeholder reads `sso.login_email_placeholder` | Same | Login | No |
+| `backend/resources/views/auth/login.blade.php` | E-mail placeholder reads `sso.login_email_placeholder`; the heading is the product name (`branding.name`), centred under the logo, instead of "Visitor portal" | Same; the product name, not a generic title | Login, branding | No |
 | `backend/.env.example` | `LOGIN_EMAIL_PLACEHOLDER` | Document the option | Login | No |
 | `backend/resources/views/profile/recovery-codes.blade.php`, `backend/resources/views/security/mfa/recovery-codes.blade.php` | `<x-recovery-codes-download>` button | Save recovery codes as a .txt file (built in the browser) | Login | No |
 | `backend/app/Models/User.php`, `backend/resources/views/filament/sidebar-footer.blade.php` | `HasName::getFilamentName()` returns the full name; sidebar footer uses it; `full_name` trimmed | Admin panel showed only the surname (`name` column) | Fix | Could offer |
