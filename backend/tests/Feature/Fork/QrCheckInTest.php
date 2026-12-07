@@ -26,6 +26,7 @@ use App\VisitorWorkflow\Models\PolicyVersion;
 use App\VisitorWorkflow\Models\VisitorType;
 use App\VisitorWorkflow\PolicyPublisher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
@@ -98,6 +99,28 @@ class QrCheckInTest extends TestCase
         $this->link->update(['is_enabled' => false]);
         $this->get('/visit/'.$this->link->token)->assertNotFound();
         $this->assertDatabaseHas('audit_events', ['action' => 'qr_link.rotated']);
+    }
+
+    public function test_links_stop_working_when_the_site_is_deactivated(): void
+    {
+        $this->site->update(['is_active' => false]);
+
+        $this->get('/visit/'.$this->link->token)->assertNotFound();
+        $this->assertNull(app(SiteQrLinks::class)->enabledForSite($this->site));
+
+        $this->site->update(['is_active' => true]);
+
+        $this->get('/visit/'.$this->link->token)->assertOk();
+    }
+
+    public function test_links_never_take_their_address_from_the_request(): void
+    {
+        config(['app.url' => 'https://visitors.example.org']);
+
+        // A forged Host header must not end up in a QR code or an emailed sign-out link.
+        $this->app->instance('request', Request::create('https://attacker.example/visit', 'GET'));
+
+        $this->assertSame('https://visitors.example.org/visit/'.$this->link->token, app(SiteQrLinks::class)->url($this->link));
     }
 
     public function test_the_mobile_page_holds_no_database_ids(): void

@@ -1,3 +1,5 @@
+{{-- SPDX-FileCopyrightText: 2026 Simon Grant --}}
+{{-- SPDX-License-Identifier: GPL-3.0-or-later --}}
 <div class="grid min-w-0 gap-4" @if ($rollCall->isOpen()) wire:poll.5s @endif>
     <section class="rounded-box border-2 {{ $rollCall->isOpen() ? 'border-error' : 'border-base-300' }} bg-base-100 p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">

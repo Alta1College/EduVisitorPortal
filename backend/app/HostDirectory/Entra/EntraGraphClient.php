@@ -20,6 +20,9 @@ use Illuminate\Support\Facades\Http;
  */
 class EntraGraphClient
 {
+    /** Pages of group members read at most (999 each); more stops the sync. */
+    public const MAX_PAGES = 200;
+
     private const SELECT = 'id,givenName,surname,displayName,mail,userPrincipalName,accountEnabled';
 
     private readonly GraphAppToken $token;
@@ -67,7 +70,7 @@ class EntraGraphClient
         $users = [];
 
         // Follow @odata.nextLink; the cap stops a runaway loop on a malformed response.
-        for ($page = 0; $url !== null && $page < 200; $page++) {
+        for ($page = 0; $url !== null && $page < self::MAX_PAGES; $page++) {
             $response = $this->get($url);
 
             if ($response->status() === 404) {
@@ -84,8 +87,15 @@ class EntraGraphClient
                 }
             }
 
-            $next = $response->json('@odata.nextLink');
+            // Not json('@odata.nextLink'): json() reads a dot as a path separator, so that never
+            // found the link and only the first page was read.
+            $next = ((array) $response->json())['@odata.nextLink'] ?? null;
             $url = is_string($next) && $next !== '' ? $next : null;
+        }
+
+        // A partial list would deactivate every member not read (review 2026-12, L6).
+        if ($url !== null) {
+            throw new EntraSyncException(sprintf('Entra group %s has more than %d pages of members; nothing was changed.', $groupId, self::MAX_PAGES));
         }
 
         return $users;

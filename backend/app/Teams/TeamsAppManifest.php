@@ -60,7 +60,7 @@ final class TeamsAppManifest
 
         $port = parse_url((string) config('app.url'), PHP_URL_PORT);
         $base = 'https://'.$host.($port !== null && $port !== 443 ? ':'.$port : '');
-        $name = trim((string) config('branding.name')) ?: 'VaMP';
+        $name = trim((string) config('branding.name')) ?: (string) config('app.name');
 
         $activityTypes = [];
 

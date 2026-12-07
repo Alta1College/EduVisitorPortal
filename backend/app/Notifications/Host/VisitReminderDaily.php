@@ -27,6 +27,14 @@ class VisitReminderDaily extends Notification implements ShouldQueue
     use Queueable;
 
     /**
+     * Fork: seconds between the queue's tries (--tries=3), so a Teams 429 or 5xx is retried after
+     * a pause rather than at once (review 2026-12, L2).
+     *
+     * @var list<int>
+     */
+    public array $backoff = [30, 120];
+
+    /**
      * Create a new notification instance.
      */
     /**

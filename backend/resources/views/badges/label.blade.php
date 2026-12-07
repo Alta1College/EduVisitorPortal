@@ -1,3 +1,5 @@
+{{-- SPDX-FileCopyrightText: 2026 Simon Grant --}}
+{{-- SPDX-License-Identifier: GPL-3.0-or-later --}}
 @php
     /** @var \App\Badges\BadgeContent $badge */
     /** @var \App\Badges\LabelFormat $format */

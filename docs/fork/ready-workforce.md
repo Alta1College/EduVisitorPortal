@@ -50,8 +50,11 @@ READY_WORKFORCE_CLIENT_ID=<client id>
 READY_WORKFORCE_CLIENT_SECRET=<client secret>
 READY_WORKFORCE_SCOPES="Employee:Read Roster:Read Clocking:Read"
 READY_WORKFORCE_TIMEZONE=          # empty: APP_TIMEZONE (Ready Workforce times have no offset)
-READY_WORKFORCE_MOBILE_NUMBERS=true
+READY_WORKFORCE_MOBILE_NUMBERS=false   # true reads each employee's mobile number (see below)
 ```
+
+Staff mobile numbers are only read when `READY_WORKFORCE_MOBILE_NUMBERS=true`. Leave it off until
+staff emergency SMS is built: nothing uses the numbers yet, so collecting them has no purpose.
 
 The URL must be `https://`. The access token is requested once per sync and kept only in memory.
 

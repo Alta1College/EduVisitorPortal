@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+// Fork: the product name is set once; the default welcome heading follows it (rule 10).
+$productName = env('BRANDING_NAME', 'VaMP');
+
 return [
 
     /*
@@ -20,7 +23,7 @@ return [
     |
     */
 
-    'name' => env('BRANDING_NAME', 'VaMP'),
+    'name' => $productName,
 
     'logo_light' => env('BRANDING_LOGO_LIGHT', 'images/branding/logo-with-text-light.svg'),
 
@@ -34,7 +37,7 @@ return [
 
     'badge_accent_color' => env('BRANDING_BADGE_ACCENT_COLOR', '#ff8a00'),
 
-    'monitor_fallback_heading' => env('BRANDING_MONITOR_FALLBACK_HEADING', 'Welcome to VaMP'),
+    'monitor_fallback_heading' => env('BRANDING_MONITOR_FALLBACK_HEADING', 'Welcome to '.$productName),
 
     'monitor_fallback_subheading' => env('BRANDING_MONITOR_FALLBACK_SUBHEADING', "We're glad you're here."),
 

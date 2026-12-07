@@ -35,7 +35,7 @@ class About extends Page
 
     public static function productName(): string
     {
-        return trim((string) config('branding.name')) ?: 'VaMP';
+        return trim((string) config('branding.name')) ?: (string) config('app.name');
     }
 
     /**

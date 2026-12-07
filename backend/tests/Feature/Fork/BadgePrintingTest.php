@@ -8,8 +8,11 @@
 
 namespace Tests\Feature\Fork;
 
+use App\Badges\BadgeContent;
 use App\Badges\BadgePrinter;
 use App\Badges\BadgePrintException;
+use App\Badges\BadgePrinting;
+use App\Badges\BadgeRenderer;
 use App\Badges\Bitmap;
 use App\Badges\Drivers\BrotherQlRaster;
 use App\Badges\Jobs\PrintBadge;
@@ -270,6 +273,29 @@ class BadgePrintingTest extends TestCase
 
         $staff = User::factory()->create();
         Livewire::actingAs($staff)->test(ListBadgePrinters::class)->assertForbidden();
+    }
+
+    public function test_a_badge_that_cannot_be_encoded_is_a_failed_test_print_not_a_server_error(): void
+    {
+        $this->app->instance(BadgeRenderer::class, new class extends BadgeRenderer
+        {
+            public function __construct() {}
+
+            public function png(BadgeContent $content, LabelFormat $format): string
+            {
+                return 'not a png';
+            }
+        });
+
+        try {
+            app(BadgePrinting::class)->printSample($this->printer, null);
+            $this->fail('Expected a BadgePrintException.');
+        } catch (BadgePrintException $e) {
+            $this->assertSame(__('Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.'), $e->getMessage());
+        }
+
+        $this->assertSame([], $this->sent);
+        $this->assertSame($e->getMessage(), $this->printer->fresh()->last_error);
     }
 
     public function test_one_default_printer_per_site(): void

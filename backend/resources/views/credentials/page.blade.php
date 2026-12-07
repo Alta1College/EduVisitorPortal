@@ -1,3 +1,5 @@
+{{-- SPDX-FileCopyrightText: 2026 Simon Grant --}}
+{{-- SPDX-License-Identifier: GPL-3.0-or-later --}}
 <div class="grid min-w-0 gap-5">
     @if (session('status'))
         <div class="alert alert-success">{{ session('status') }}</div>

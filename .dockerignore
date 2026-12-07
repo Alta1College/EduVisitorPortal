@@ -1,7 +1,8 @@
 .git
 .github
 docs
-backend/.env
+backend/.env*
+!backend/.env*.example
 backend/vendor
 backend/node_modules
 backend/public/build
@@ -12,6 +13,7 @@ backend/storage/framework/cache/*
 backend/storage/framework/sessions/*
 backend/storage/framework/testing/*
 backend/storage/framework/views/*
+backend/storage/framework/*.php
 backend/storage/logs/*
 backend/bootstrap/cache/*.php
 !backend/storage/app/.gitignore

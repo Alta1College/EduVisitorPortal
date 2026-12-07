@@ -229,6 +229,39 @@ class ScheduledReportsTest extends TestCase
             && array_keys($mail->files) === ['weekly-2026-11-09.csv']);
     }
 
+    public function test_a_failing_recipient_group_does_not_stop_the_others(): void
+    {
+        Mail::fake();
+        $this->recipients(ReportRecipients::WEEKLY, 'principal@school.example');
+        $this->recipients(ReportRecipients::WEEKLY, 'south-office@school.example', $this->south);
+        $this->attend($this->north, Carbon::parse('2026-11-10 09:00'));
+
+        // The first group's report cannot be built; the second still goes out.
+        $this->app->instance(ReportPdf::class, new class extends ReportPdf
+        {
+            private int $calls = 0;
+
+            public function render(string $view, array $data): ?string
+            {
+                if (++$this->calls === 1) {
+                    throw new \RuntimeException('Report service unavailable for principal@school.example');
+                }
+
+                return '%PDF-fake';
+            }
+        });
+
+        $this->artisan('visitorportal:reports:send weekly')
+            ->expectsOutputToContain('Failed: 1 recipient(s)')
+            ->assertFailed();
+
+        Mail::assertSent(ReportMail::class, 1);
+        $this->assertSame(1, DB::table('audit_events')->where('action', 'report.sent')->count());
+        $failed = DB::table('audit_events')->where('action', 'report.failed')->sole();
+        $this->assertSame('failure', $failed->result);
+        $this->assertStringNotContainsString('principal@school.example', (string) $failed->context);
+    }
+
     public function test_ending_a_roll_call_emails_its_record_to_the_site_recipients(): void
     {
         Mail::fake();
@@ -263,6 +296,23 @@ class ScheduledReportsTest extends TestCase
         app(RollCalls::class)->end($rollCall, $warden);
 
         Queue::assertPushed(SendRollCallReport::class, fn (SendRollCallReport $job): bool => $job->rollCallId === $rollCall->getKey());
+    }
+
+    public function test_a_roll_call_ended_twice_at_once_is_reported_once(): void
+    {
+        Queue::fake();
+        $warden = User::factory()->create(['site_id' => $this->north->getKey()]);
+        $warden->assignRole('receptionist');
+        $rollCall = app(RollCalls::class)->start($this->north, $warden, RollCall::KIND_EMERGENCY);
+
+        // Two leads press "End" on pages loaded while it was open: both hold an open copy.
+        $copy = RollCall::query()->findOrFail($rollCall->getKey());
+        app(RollCalls::class)->end($rollCall, $warden);
+        app(RollCalls::class)->end($copy, $warden);
+
+        Queue::assertPushed(SendRollCallReport::class, 1);
+        $this->assertSame(1, DB::table('audit_events')->where('action', 'roll_call.ended')->count());
+        $this->assertFalse($copy->isOpen());
     }
 
     public function test_durations_use_the_two_largest_units(): void
