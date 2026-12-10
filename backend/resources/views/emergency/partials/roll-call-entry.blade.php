@@ -10,7 +10,7 @@
                 {{ $entry->fullName() }}
                 @if (isset($smsStatus[$entry->id]))
                     @php($sms = $smsStatus[$entry->id])
-                    <span class="badge badge-sm badge-outline align-middle font-normal {{ ['delivered' => 'badge-success', 'failed' => 'badge-error'][$sms] ?? 'opacity-70' }}" data-test="sms-status">{{ ['sending' => __('SMS wird gesendet'), 'delivered' => __('SMS zugestellt'), 'failed' => __('SMS fehlgeschlagen'), 'no_mobile' => __('Keine Handynummer')][$sms] }}</span>
+                    <span class="badge badge-sm badge-outline align-middle font-normal {{ ['delivered' => 'badge-success', 'failed' => 'badge-error'][$sms] ?? 'opacity-70' }}" data-test="sms-status">{{ ['sending' => __('SMS wird gesendet'), 'delivered' => __('SMS zugestellt'), 'failed' => __('SMS fehlgeschlagen'), 'no_mobile' => __('Keine Handynummer'), 'cancelled' => __('SMS nicht gesendet')][$sms] }}</span>
                 @endif
             </p>
             <p class="text-sm text-base-content/70">

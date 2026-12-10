@@ -84,9 +84,13 @@ class MessagePortGateway implements SmsGateway
                     'metadata' => $message->metadata !== [] ? $message->metadata : null,
                 ], fn ($value): bool => $value !== null), $batch)]);
         } catch (Throwable $exception) {
-            Log::error('emergency_sms_request_failed', ['messages' => count($batch), 'error' => class_basename($exception)]);
+            // cURL reports a timeout after the request went out as "Operation timed out": the
+            // provider may have taken the batch, so it is tried once more at most (issue #15.6).
+            // A connection that never opened sent nothing and is retried as usual.
+            $code = str_contains($exception->getMessage(), 'Operation timed out') ? 'READ_TIMEOUT' : 'CONNECTION_FAILED';
+            Log::error('emergency_sms_request_failed', ['messages' => count($batch), 'error' => class_basename($exception), 'code' => $code]);
 
-            return $this->failAll($batch, 'CONNECTION_FAILED', temporary: true);
+            return $this->failAll($batch, $code, temporary: true);
         }
 
         if (! $response->successful()) {

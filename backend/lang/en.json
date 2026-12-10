@@ -1426,5 +1426,9 @@
     "Notfall-SMS und -E-Mail an alle auf dem Gelände, mit Zustellstatus in der Anwesenheitskontrolle.": "Emergency SMS and e-mail to everyone on site, with delivery shown on the roll call.",
     "Gedruckte Listen bei Strom- oder Netzausfall und ein Bericht über jede Anwesenheitskontrolle.": "Printed lists for power or network failures, and a report of every roll call.",
     "Unterstützt die Notfall- und Evakuierungsverfahren der Schule, ersetzt sie aber nicht. Übungen sind die Gelegenheit, den Ablauf mit allen Beteiligten zu testen.": "It supports the school's emergency and evacuation procedures but does not replace them. Drills are the time to test the process with everyone involved.",
-    "Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.": "The badge could not be prepared for this printer."
+    "Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.": "The badge could not be prepared for this printer.",
+    "Diese Anwesenheitskontrolle wurde gerade beendet. Die letzte Änderung wurde nicht gespeichert: bitte in der laufenden Anwesenheitskontrolle erfassen.": "This roll call has just ended. Your last change was not saved: please record it in the current roll call.",
+    "Keine Notfallnachrichten gesendet: niemand auf der Liste hat eine Handynummer oder E-Mail-Adresse. Nur Besucher erhalten Nachrichten.": "No emergency messages sent: nobody on the list has a mobile number or email address. Only visitors are messaged.",
+    ":count Nachricht nicht gesendet, weil die Anwesenheitskontrolle beendet wurde|:count Nachrichten nicht gesendet, weil die Anwesenheitskontrolle beendet wurde": ":count message not sent because the roll call ended|:count messages not sent because the roll call ended",
+    "SMS nicht gesendet": "SMS not sent"
 }

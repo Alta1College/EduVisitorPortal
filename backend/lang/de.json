@@ -1426,5 +1426,9 @@
     "Notfall-SMS und -E-Mail an alle auf dem Gelände, mit Zustellstatus in der Anwesenheitskontrolle.": "Notfall-SMS und -E-Mail an alle auf dem Gelände, mit Zustellstatus in der Anwesenheitskontrolle.",
     "Gedruckte Listen bei Strom- oder Netzausfall und ein Bericht über jede Anwesenheitskontrolle.": "Gedruckte Listen bei Strom- oder Netzausfall und ein Bericht über jede Anwesenheitskontrolle.",
     "Unterstützt die Notfall- und Evakuierungsverfahren der Schule, ersetzt sie aber nicht. Übungen sind die Gelegenheit, den Ablauf mit allen Beteiligten zu testen.": "Unterstützt die Notfall- und Evakuierungsverfahren der Schule, ersetzt sie aber nicht. Übungen sind die Gelegenheit, den Ablauf mit allen Beteiligten zu testen.",
-    "Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.": "Der Ausweis konnte für diesen Drucker nicht aufbereitet werden."
+    "Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.": "Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.",
+    "Diese Anwesenheitskontrolle wurde gerade beendet. Die letzte Änderung wurde nicht gespeichert: bitte in der laufenden Anwesenheitskontrolle erfassen.": "Diese Anwesenheitskontrolle wurde gerade beendet. Die letzte Änderung wurde nicht gespeichert: bitte in der laufenden Anwesenheitskontrolle erfassen.",
+    "Keine Notfallnachrichten gesendet: niemand auf der Liste hat eine Handynummer oder E-Mail-Adresse. Nur Besucher erhalten Nachrichten.": "Keine Notfallnachrichten gesendet: niemand auf der Liste hat eine Handynummer oder E-Mail-Adresse. Nur Besucher erhalten Nachrichten.",
+    ":count Nachricht nicht gesendet, weil die Anwesenheitskontrolle beendet wurde|:count Nachrichten nicht gesendet, weil die Anwesenheitskontrolle beendet wurde": ":count Nachricht nicht gesendet, weil die Anwesenheitskontrolle beendet wurde|:count Nachrichten nicht gesendet, weil die Anwesenheitskontrolle beendet wurde",
+    "SMS nicht gesendet": "SMS nicht gesendet"
 }

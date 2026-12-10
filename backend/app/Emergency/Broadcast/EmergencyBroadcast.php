@@ -81,15 +81,17 @@ class EmergencyBroadcast
      * message. A crash between the provider accepting the SMS and the row being updated can
      * repeat that text on the retry: in an emergency a duplicate is better than nothing.
      *
-     * Returns true when some texts hit a temporary problem (provider unreachable, 429, 5xx) and
-     * are still pending: the job then tries again after a short wait.
+     * Nothing is sent for a roll call that has ended: a drill replaced by a real emergency must
+     * not send "drill, not a real emergency" after the real alert (issue #14), and an ended
+     * emergency must not tell people to evacuate after the all-clear. Pending messages are
+     * cancelled instead.
      */
-    public function send(int $rollCallId): bool
+    public function send(int $rollCallId): BroadcastRun
     {
         $lock = Cache::lock('emergency-broadcast:'.$rollCallId, 120);
 
         if (! $lock->get()) {
-            return false; // another worker is sending this roll call's messages right now
+            return BroadcastRun::Busy; // another worker is sending this roll call's messages right now
         }
 
         try {
@@ -99,12 +101,22 @@ class EmergencyBroadcast
         }
     }
 
-    private function sendLocked(int $rollCallId): bool
+    private function sendLocked(int $rollCallId): BroadcastRun
     {
         $rollCall = RollCall::query()->with('site')->find($rollCallId);
 
         if ($rollCall === null || $rollCall->broadcast_at === null) {
-            return false; // gone, or no messages requested
+            return BroadcastRun::Done; // gone, or no messages requested
+        }
+
+        if ($rollCall->ended_at !== null) {
+            $cancelled = EmergencyNotification::cancelPending($rollCallId, EmergencyNotification::ENDED);
+
+            if ($cancelled > 0) {
+                Log::info('emergency_broadcast_cancelled', ['roll_call_id' => $rollCallId, 'cancelled' => $cancelled]);
+            }
+
+            return BroadcastRun::Done;
         }
 
         $drill = $rollCall->kind === RollCall::KIND_DRILL;
@@ -121,6 +133,21 @@ class EmergencyBroadcast
         $smsRows = self::smsEnabled() ? $this->createSmsRows($rollCall, $entries, $visitors) : collect();
         $emailRows = self::emailEnabled() ? $this->createEmailRows($rollCall, $entries, $visitors) : collect();
 
+        // From now on the board can tell "nobody to message" from "not started yet" (issue #15.3):
+        // a school day with students and staff but no visitors creates no rows at all.
+        $firstRun = $rollCall->broadcast_prepared_at === null;
+
+        if ($firstRun) {
+            $rollCall->forceFill(['broadcast_prepared_at' => now()])->save();
+        }
+
+        // Ended while the rows were being prepared (a warden pressed "Real emergency" just now).
+        if (RollCall::query()->whereKey($rollCallId)->whereNotNull('ended_at')->exists()) {
+            EmergencyNotification::cancelPending($rollCallId, EmergencyNotification::ENDED);
+
+            return BroadcastRun::Done;
+        }
+
         $sms = $this->sendSms($rollCall, $smsRows, $visitors, $this->smsText($drill, $siteName, $locale));
         $pendingEmails = $emailRows->where('status', EmergencyNotification::PENDING);
 
@@ -130,11 +157,13 @@ class EmergencyBroadcast
             SendEmergencyEmail::dispatch($row->getKey());
         }
 
-        $retry = $sms['retrying'] > 0;
+        $retry = $sms['retrying'] > 0 ? BroadcastRun::Retry : BroadcastRun::Done;
+        $newRows = $smsRows->contains(fn (EmergencyNotification $row): bool => $row->wasRecentlyCreated)
+            || $emailRows->contains(fn (EmergencyNotification $row): bool => $row->wasRecentlyCreated);
 
-        if ($sms['accepted'] + $sms['failed'] === 0 && $pendingEmails->isEmpty()
-            && $smsRows->every(fn (EmergencyNotification $row): bool => ! $row->wasRecentlyCreated)) {
-            return $retry; // a repeat run with nothing new to record
+        // Audited when something changed: a retry that only waits again records nothing (#15.6).
+        if (! $firstRun && ! $newRows && $sms['accepted'] + $sms['failed'] === 0) {
+            return $retry;
         }
 
         $context = [
@@ -146,7 +175,7 @@ class EmergencyBroadcast
             'dry_run' => (bool) config('messageport.dry_run'),
         ];
 
-        if ($retry) {
+        if ($sms['retrying'] > 0) {
             $context['sms_retrying'] = $sms['retrying'];
         }
 
@@ -282,6 +311,13 @@ class EmergencyBroadcast
         foreach ($pending as $reference => $row) {
             // No result at all (the gateway threw): treat as temporary and try again.
             $result = $results[$reference] ?? SmsResult::temporaryFailure('ERROR');
+
+            // A read timeout may come after the provider took the text: tried once more, then
+            // recorded as failed rather than sent up to five times (issue #15.6).
+            if ($result->temporary && $result->errorCode === EmergencyNotification::READ_TIMEOUT
+                && $row->error_code === EmergencyNotification::READ_TIMEOUT) {
+                $result = SmsResult::failed(EmergencyNotification::READ_TIMEOUT);
+            }
 
             if ($result->temporary) {
                 // Stays pending for the next try; the code shows what went wrong meanwhile.

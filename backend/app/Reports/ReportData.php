@@ -363,6 +363,10 @@ class ReportData
             $result[$id] ??= ['sms_delivered' => 0, 'sms_failed' => 0, 'sms_pending' => 0, 'no_mobile' => 0, 'email_sent' => 0, 'email_failed' => 0];
             $total = (int) $row->total;
 
+            if ($row->status === EmergencyNotification::CANCELLED) {
+                continue; // never sent: the roll call ended first
+            }
+
             if ($row->status === EmergencyNotification::NO_MOBILE) {
                 $result[$id]['no_mobile'] += $total;
             } elseif ($row->channel === EmergencyNotification::CHANNEL_SMS) {

@@ -26,6 +26,10 @@ state of their visit**, so nobody is left off. People signed in on an earlier da
   filters; name search. People who signed out normally after the start show "Signed out at
   10:42 (kiosk)" but stay until a warden marks them. People who signed in after the start are
   listed separately with "Add to list"; anyone found who never signed in can be added by name.
+- **Marks during an escalation or end.** Marking, adding a person and ending each lock the roll
+  call, and a real emergency locks the drill before copying its marks, so a mark either reaches
+  the emergency or is refused with "This roll call has just ended. Your last change was not
+  saved". A correction from "Here" back to "Not yet" is never silently lost (issue #15.1).
 - **End** makes the list read-only. **Print** gives a paper copy with tick boxes (power or
   network failure, handing to emergency services). Earlier roll calls are listed on On site now.
 - **Emergency messages:** a real emergency texts and e-mails everyone on the list; a drill only
@@ -47,6 +51,9 @@ set its own time (e.g. a central office with evening board meetings) or `off`. E
 (`visitorportal:auto-sign-out`) anyone at a site still signed in from before the most recent
 cut-off is signed out, recorded as channel `auto`, their emailed sign-out link invalidated, and
 audited (`attendance.auto_signed_out`). **Never while a roll call is open at that site.**
+It takes the same per-site lock as starting a roll call, so a roll call starting at that moment
+either lists everyone still signed in or stops the sign-out (issue #15.2). A site that fails (for
+example an invalid timezone) is reported and the other sites still run.
 
 Sites' timezones matter: set `APP_TIMEZONE` (e.g. `Australia/Perth`) before creating sites, or
 set each site's timezone in admin.
