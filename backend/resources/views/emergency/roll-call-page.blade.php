@@ -32,6 +32,9 @@
                 @endif
             </div>
         </div>
+        @if ($changeRefused)
+            <div role="alert" class="alert alert-warning mt-3" data-test="change-refused">{{ __('Diese Anwesenheitskontrolle wurde gerade beendet. Die letzte Änderung wurde nicht gespeichert: bitte in der laufenden Anwesenheitskontrolle erfassen.') }}</div>
+        @endif
         @if ($openNow)
             <a href="{{ route('reception.roll-calls.show', $openNow) }}" class="btn btn-error btn-lg mt-3 w-full sm:w-auto" data-test="open-now">
                 {{ __('Laufende Anwesenheitskontrolle öffnen') }}
@@ -71,10 +74,13 @@
             <input type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('Name suchen') }}" class="input input-bordered input-sm min-w-0 flex-1">
         </div>
         {{-- Fork: emergency message outcomes (docs/fork/emergency-broadcast.md) --}}
-        @if ($messagesPending || $smsSummary || $emailSummary)
+        @if ($messagesPending || $nobodyToMessage || $messagesCancelled || $smsSummary || $emailSummary)
             <p class="mt-2 text-xs text-base-content/70" data-test="message-summary">
                 @if ($messagesPending)
                     {{ __('Nachrichten werden gesendet …') }}
+                @endif
+                @if ($nobodyToMessage)
+                    {{ __('Keine Notfallnachrichten gesendet: niemand auf der Liste hat eine Handynummer oder E-Mail-Adresse. Nur Besucher erhalten Nachrichten.') }}
                 @endif
                 @if ($smsSummary)
                     {{ __('SMS: :delivered zugestellt, :sending ausstehend, :failed fehlgeschlagen, :none ohne Handynummer', ['delivered' => $smsSummary['delivered'], 'sending' => $smsSummary['sending'], 'failed' => $smsSummary['failed'], 'none' => $smsSummary['no_mobile']]) }}
@@ -82,6 +88,9 @@
                 @if ($smsSummary && $emailSummary) · @endif
                 @if ($emailSummary)
                     {{ __('E-Mail: :sent gesendet, :pending ausstehend, :failed fehlgeschlagen', ['sent' => $emailSummary['sent'], 'pending' => $emailSummary['pending'], 'failed' => $emailSummary['failed']]) }}
+                @endif
+                @if ($messagesCancelled > 0)
+                    · {{ trans_choice(':count Nachricht nicht gesendet, weil die Anwesenheitskontrolle beendet wurde|:count Nachrichten nicht gesendet, weil die Anwesenheitskontrolle beendet wurde', $messagesCancelled, ['count' => $messagesCancelled]) }}
                 @endif
             </p>
         @endif

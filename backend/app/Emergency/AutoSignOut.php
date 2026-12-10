@@ -14,6 +14,7 @@ use App\PublicVisit\AttendanceTokens;
 use App\Settings\SettingsRepository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Per-site automatic sign-out (setting "Sign visitors out automatically at", site timezone).
@@ -38,7 +39,12 @@ class AutoSignOut
         $total = 0;
 
         foreach (Site::query()->where('is_active', true)->get() as $site) {
-            $total += $this->runForSite($site);
+            // One site's problem (e.g. an invalid timezone) must not stop the others.
+            try {
+                $total += $this->runForSite($site);
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
 
         return $total;
@@ -48,10 +54,27 @@ class AutoSignOut
     {
         $cutoff = $this->latestCutoff($site);
 
-        if ($cutoff === null || RollCall::query()->where('site_id', $site->getKey())->whereNull('ended_at')->exists()) {
+        if ($cutoff === null) {
             return 0;
         }
 
+        // The site lock RollCalls::start() holds (issue #15.2): a roll call starting now either
+        // waits for this to finish and lists who is still signed in, or has started already, and
+        // then nobody is signed out. The lock is the transaction's first read, so the check
+        // below sees a roll call committed while this waited.
+        return DB::transaction(function () use ($site, $cutoff): int {
+            Site::query()->whereKey($site->getKey())->lockForUpdate()->first();
+
+            if (RollCall::query()->where('site_id', $site->getKey())->whereNull('ended_at')->exists()) {
+                return 0;
+            }
+
+            return $this->signOutBefore($site, $cutoff);
+        });
+    }
+
+    private function signOutBefore(Site $site, Carbon $cutoff): int
+    {
         $attendances = DB::table('visit_visitor')
             ->join('visits', 'visits.id', '=', 'visit_visitor.visit_id')
             ->where('visits.site_id', $site->getKey())

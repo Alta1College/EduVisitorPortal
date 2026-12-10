@@ -1426,5 +1426,9 @@
     "Notfall-SMS und -E-Mail an alle auf dem Gelände, mit Zustellstatus in der Anwesenheitskontrolle.": "SMS et e-mail d’urgence à toutes les personnes sur le site, avec l’état de remise affiché dans l’appel.",
     "Gedruckte Listen bei Strom- oder Netzausfall und ein Bericht über jede Anwesenheitskontrolle.": "Listes imprimées en cas de panne de courant ou de réseau, et un rapport pour chaque appel.",
     "Unterstützt die Notfall- und Evakuierungsverfahren der Schule, ersetzt sie aber nicht. Übungen sind die Gelegenheit, den Ablauf mit allen Beteiligten zu testen.": "Il soutient les procédures d’urgence et d’évacuation de l’école sans les remplacer. Les exercices permettent de tester le déroulement avec toutes les personnes concernées.",
-    "Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.": "Le badge n’a pas pu être préparé pour cette imprimante."
+    "Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.": "Le badge n’a pas pu être préparé pour cette imprimante.",
+    "Diese Anwesenheitskontrolle wurde gerade beendet. Die letzte Änderung wurde nicht gespeichert: bitte in der laufenden Anwesenheitskontrolle erfassen.": "Cet appel vient de se terminer. Votre dernière modification n’a pas été enregistrée : veuillez la saisir dans l’appel en cours.",
+    "Keine Notfallnachrichten gesendet: niemand auf der Liste hat eine Handynummer oder E-Mail-Adresse. Nur Besucher erhalten Nachrichten.": "Aucun message d’urgence envoyé : personne sur la liste n’a de numéro de mobile ni d’adresse e-mail. Seuls les visiteurs reçoivent des messages.",
+    ":count Nachricht nicht gesendet, weil die Anwesenheitskontrolle beendet wurde|:count Nachrichten nicht gesendet, weil die Anwesenheitskontrolle beendet wurde": ":count message non envoyé, car l’appel est terminé|:count messages non envoyés, car l’appel est terminé",
+    "SMS nicht gesendet": "SMS non envoyé"
 }

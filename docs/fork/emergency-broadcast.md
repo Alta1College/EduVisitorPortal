@@ -51,12 +51,27 @@ to people who already had the drill message. Pressing "Start roll call" for an e
 drill is open does the same. Wardens still on the drill's board get a button to the emergency.
 The audit log records `roll_call.escalated`; no separate drill report is sent.
 
+Drill messages that have not gone out yet are **cancelled** when the drill is replaced, so nobody
+gets "DRILL - no real emergency" after the real alert (issue #14). That covers texts waiting for a
+retry after a provider problem, e-mails still queued, and a drill job that had not run at all: a
+roll call that has ended sends nothing more. `roll_call.escalated` records how many drill
+messages were cancelled (`drill_messages_cancelled`). A drill text MessagePort had already taken
+when the warden pressed **Real emergency** can still arrive.
+
+The same applies when an emergency is ended: messages still pending are cancelled, so nobody is
+told to leave the site after the all-clear.
+
 ## Roll call board
 
-Next to each name: **SMS sending**, **SMS delivered**, **SMS failed** or **No mobile**, updated from
-MessagePort's delivery receipts. Above the list a one-line summary, e.g. "SMS: 12 delivered, 0
-sending, 1 failed, 2 no mobile · Email: 14 sent, 0 pending, 0 failed". The statuses are one small
-query on the board's 5-second refresh.
+Next to each name: **SMS sending**, **SMS delivered**, **SMS failed**, **No mobile** or **SMS not
+sent** (cancelled because the roll call ended), updated from MessagePort's delivery receipts.
+Above the list a one-line summary, e.g. "SMS: 12 delivered, 0 sending, 1 failed, 2 no mobile ·
+Email: 14 sent, 0 pending, 0 failed". The statuses are one small query on the board's 5-second
+refresh.
+
+Only visitors are messaged, not students or staff. When nobody on the list has a mobile number or
+e-mail address (for example a school day with no visitors), the board says so once the job has
+run, instead of "Sending messages…" (issue #15.3; `roll_calls.broadcast_prepared_at`).
 
 Sending never blocks or breaks the roll call: the start only queues a job (after the roll call is
 saved). The job is tried up to **five times** (after 5, 15, 30 and 60 seconds). Each run reuses
@@ -70,17 +85,26 @@ lock stops two workers sending the same roll call at once. Problems are logged a
   408/425/429 or 5xx, the texts stay "sending" and the job tries again after the next wait. Only
   after the last try are they shown as failed (with the reason, e.g. `HTTP_503`). A refusal that
   would not change on a retry (bad credentials, invalid or opted-out number) is final at once.
-  A timeout may mean MessagePort did take the text, so a retry can repeat it: in an emergency a
-  duplicate is better than nothing.
+  A timeout while waiting for the answer may mean MessagePort did take the text, so those texts
+  are tried **once more only** and then shown as failed (`READ_TIMEOUT`); a connection that never
+  opened is retried as usual (issue #15.6).
+- **A busy lock is not the end.** If another worker holds the roll call's send lock, the job
+  tries again after the next wait instead of stopping, and never marks that worker's texts as
+  failed (issue #15.5).
 - **Status updates cannot go backwards.** The send worker only moves a text out of "pending",
   and a delivery receipt only changes a status that is not final, both as conditional database
   updates. A receipt that arrives while the worker is still waiting for MessagePort is kept.
 - **Each e-mail is sent once.** A retry re-queues every e-mail still pending; each e-mail job
   claims its row (a lock per message) and re-reads it first, so a duplicate job sends nothing.
+  If the message is claimed by another worker, the job looks again 15 seconds later (up to three
+  tries), so a worker that stopped part-way does not leave the e-mail unsent. If the job never
+  gets to run, the e-mail is recorded as failed, never left "pending" (issue #15.4). A mail
+  server error is recorded as failed at once, not retried.
 
 Audit: `roll_call.started` now records `messages` (true/false); `roll_call.broadcast` records the
 kind, SMS accepted / failed / without mobile, e-mails queued and whether dry run was on, with the
-user who started the roll call.
+user who started the roll call. It is written on the first run (also when nobody could be
+messaged) and again only when something changed, not on every retry.
 
 Stored per person and channel in `emergency_notifications`: masked address (last three digits /
 first letter and domain), our reference, MessagePort's message id, status and error code. Deleted
@@ -164,3 +188,8 @@ Logs never contain secrets or full phone numbers (last three digits only).
 sender, E.164, reference), dry-run URL, per-message errors, 401, missing settings, feature off,
 webhook signature / unknown reference / no downgrade / idempotent retries / failed receipts, board
 statuses and summary, phone normalisation, one-segment text, admin status, Markdown-safe e-mail.
+
+`EmergencySafetyFixesTest`: drill messages cancelled on escalation (retrying, queued, not yet run),
+nothing sent after an emergency ends, board text when nobody can be messaged, e-mail job that could
+not run, busy lock, read timeout tried once more, no audit event for a retry that only waits,
+marks after an escalation refused, auto sign-out per-site isolation.

@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int $site_id
  * @property string $kind
  * @property Carbon|null $broadcast_at
+ * @property Carbon|null $broadcast_prepared_at when the message job first ran (fork, issue #15.3)
  * @property Carbon $started_at
  * @property int|null $started_by_user_id
  * @property Carbon|null $ended_at
@@ -45,6 +46,7 @@ class RollCall extends Model
         'started_at' => 'datetime',
         'ended_at' => 'datetime',
         'broadcast_at' => 'datetime',
+        'broadcast_prepared_at' => 'datetime',
         'students_as_of' => 'datetime',
         'staff_as_of' => 'datetime',
         'attendance_marked' => 'boolean',

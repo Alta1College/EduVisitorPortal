@@ -10,6 +10,7 @@ namespace App\Emergency\Livewire;
 
 use App\Emergency\RollCall;
 use App\Emergency\RollCallAccess;
+use App\Emergency\RollCallEnded;
 use App\Emergency\RollCallEntry;
 use App\Emergency\RollCalls;
 use App\Models\User;
@@ -48,6 +49,9 @@ class RollCallGroupPage extends Component
     public ?string $group = null;
 
     public string $search = '';
+
+    /** A mark arrived after the roll call ended. */
+    public bool $changeRefused = false;
 
     public function mount(RollCall $rollCall, string $mode = self::INDEX, ?string $group = null): void
     {
@@ -92,7 +96,12 @@ class RollCallGroupPage extends Component
         $entry = $this->scope($rollCall->entries())->findOrFail($entryId);
         abort_unless($this->access()->canMark($this->user(), $rollCall, $entry), 403);
 
-        app(RollCalls::class)->mark($entry, $status, $this->user());
+        try {
+            app(RollCalls::class)->mark($entry, $status, $this->user());
+        } catch (RollCallEnded) {
+            // Ended meanwhile (another warden, or a real emergency replaced the drill).
+            $this->changeRefused = true;
+        }
     }
 
     public function render(): View

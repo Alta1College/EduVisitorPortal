@@ -12,6 +12,7 @@ use App\Emergency\Broadcast\EmergencyBroadcast;
 use App\Emergency\Broadcast\EmergencyNotification;
 use App\Emergency\OnSiteRegister;
 use App\Emergency\RollCall;
+use App\Emergency\RollCallEnded;
 use App\Emergency\RollCallEntry;
 use App\Emergency\RollCalls;
 use App\Models\User;
@@ -42,6 +43,9 @@ class RollCallPage extends Component
 
     public string $manualNote = '';
 
+    /** A change arrived after the roll call ended (another warden, or a real emergency replaced the drill). */
+    public bool $changeRefused = false;
+
     public function mount(RollCall $rollCall): void
     {
         $this->rollCallId = $rollCall->getKey();
@@ -59,12 +63,12 @@ class RollCallPage extends Component
     public function mark(int $entryId, string $status): void
     {
         $entry = $this->openRollCall()->entries()->findOrFail($entryId);
-        app(RollCalls::class)->mark($entry, $status, $this->user());
+        $this->refusedIfEnded(fn () => app(RollCalls::class)->mark($entry, $status, $this->user()));
     }
 
     public function addLate(int $visitId, int $visitorId): void
     {
-        app(RollCalls::class)->addLate($this->openRollCall(), $visitId, $visitorId, $this->user());
+        $this->refusedIfEnded(fn () => app(RollCalls::class)->addLate($this->openRollCall(), $visitId, $visitorId, $this->user()));
     }
 
     public function addManual(): void
@@ -74,8 +78,9 @@ class RollCallPage extends Component
             'manualNote' => ['nullable', 'string', 'max:191'],
         ], [], ['manualName' => __('Name'), 'manualNote' => __('Notiz')]);
 
-        app(RollCalls::class)->addManual($this->openRollCall(), $this->manualName, $this->manualNote, $this->user());
-        $this->reset(['manualName', 'manualNote']);
+        if ($this->refusedIfEnded(fn () => app(RollCalls::class)->addManual($this->openRollCall(), $this->manualName, $this->manualNote, $this->user()))) {
+            $this->reset(['manualName', 'manualNote']);
+        }
     }
 
     public function end(): void
@@ -161,11 +166,11 @@ class RollCallPage extends Component
      * Emergency message outcomes for the board: SMS status per entry and short summaries.
      * One small query; nothing is loaded when no messages were requested.
      *
-     * @return array{smsStatus: array<int, string>, smsSummary: ?array<string, int>, emailSummary: ?array<string, int>, messagesPending: bool}
+     * @return array{smsStatus: array<int, string>, smsSummary: ?array<string, int>, emailSummary: ?array<string, int>, messagesPending: bool, nobodyToMessage: bool, messagesCancelled: int}
      */
     private function messageOutcomes(RollCall $rollCall): array
     {
-        $none = ['smsStatus' => [], 'smsSummary' => null, 'emailSummary' => null, 'messagesPending' => false];
+        $none = ['smsStatus' => [], 'smsSummary' => null, 'emailSummary' => null, 'messagesPending' => false, 'nobodyToMessage' => false, 'messagesCancelled' => 0];
 
         if ($rollCall->broadcast_at === null) {
             return $none;
@@ -175,9 +180,18 @@ class RollCallPage extends Component
             ->get(['roll_call_entry_id', 'channel', 'status']);
 
         if ($rows->isEmpty()) {
-            return [...$none, 'messagesPending' => true];
+            // Issue #15.3: once the send job has run, no rows means nobody could be messaged (only
+            // visitors are, and none had a mobile or e-mail address). Never "sending" for good.
+            // An ended roll call whose job never ran sends nothing any more either.
+            return match (true) {
+                $rollCall->broadcast_prepared_at !== null => [...$none, 'nobodyToMessage' => true],
+                $rollCall->isOpen() => [...$none, 'messagesPending' => true],
+                default => $none,
+            };
         }
 
+        $cancelled = $rows->where('status', EmergencyNotification::CANCELLED);
+        $rows = $rows->where('status', '!=', EmergencyNotification::CANCELLED);
         $sms = $rows->where('channel', EmergencyNotification::CHANNEL_SMS);
         $email = $rows->where('channel', EmergencyNotification::CHANNEL_EMAIL);
         $display = fn (string $status): string => match ($status) {
@@ -186,6 +200,10 @@ class RollCallPage extends Component
         };
         $smsStatus = $sms->mapWithKeys(fn (object $row): array => [(int) $row->roll_call_entry_id => $display((string) $row->status)])->all();
         $smsCounts = array_count_values($smsStatus);
+
+        foreach ($cancelled->where('channel', EmergencyNotification::CHANNEL_SMS) as $row) {
+            $smsStatus[(int) $row->roll_call_entry_id] = 'cancelled';
+        }
 
         return [
             'smsStatus' => $smsStatus,
@@ -201,6 +219,8 @@ class RollCallPage extends Component
                 'pending' => $email->where('status', EmergencyNotification::PENDING)->count(),
             ],
             'messagesPending' => false,
+            'nobodyToMessage' => false,
+            'messagesCancelled' => $cancelled->count(),
         ];
     }
 
@@ -244,6 +264,23 @@ class RollCallPage extends Component
         abort_unless(app(OnSiteRegister::class)->canAccess($this->user(), $rollCall->site_id), 403);
 
         return $rollCall;
+    }
+
+    /**
+     * Runs a change; when the roll call ended meanwhile, shows a message instead of an error.
+     * Returns whether the change was made.
+     */
+    private function refusedIfEnded(callable $change): bool
+    {
+        try {
+            $change();
+
+            return true;
+        } catch (RollCallEnded) {
+            $this->changeRefused = true;
+
+            return false;
+        }
     }
 
     private function openRollCall(): RollCall

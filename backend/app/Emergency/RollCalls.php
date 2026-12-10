@@ -10,6 +10,7 @@ namespace App\Emergency;
 
 use App\Audit\AuditLogger;
 use App\Emergency\Broadcast\EmergencyBroadcast;
+use App\Emergency\Broadcast\EmergencyNotification;
 use App\Models\Site;
 use App\Models\User;
 use App\People\RollCallPeople;
@@ -92,8 +93,22 @@ class RollCalls
      */
     private function escalateLocked(RollCall $drill, Site $site, User $user): RollCall
     {
+        // Lock the drill: a mark, an addition or an end() in flight finishes first, and none can
+        // land on the drill after its marks are copied (issue #15.1, see lockOpen()).
+        $drill = RollCall::query()->whereKey($drill->getKey())->lockForUpdate()->firstOrFail();
+
+        if (! $drill->isOpen()) {
+            // Ended by a warden a moment ago: the emergency starts on its own.
+            return $this->create($site, $user, RollCall::KIND_EMERGENCY, false);
+        }
+
         $drill->forceFill(['ended_at' => now(), 'ended_by_user_id' => $user->getKey()])->save();
         $this->audit->record('roll_call.ended', subject: $drill, site: $site, context: $drill->counts(), actorUserId: $user->getKey());
+
+        // Drill texts and e-mails not sent yet never go: "not a real emergency" must not arrive
+        // after the real alert (issue #14). A drill job still queued or retrying finds the drill
+        // ended and sends nothing (EmergencyBroadcast::send).
+        $cancelled = EmergencyNotification::cancelPending((int) $drill->getKey(), EmergencyNotification::ESCALATED);
 
         $rollCall = $this->create($site, $user, RollCall::KIND_EMERGENCY, false, $drill);
         $kept = 0;
@@ -102,7 +117,8 @@ class RollCalls
         $entries = $rollCall->entries()->where(fn ($q) => $q->whereNotNull('visit_id')->orWhereNotNull('person_id'))->get()
             ->keyBy(fn (RollCallEntry $entry): string => (string) $entry->matchKey());
 
-        foreach ($drill->entries()->orderBy('id')->get() as $old) {
+        // A locking read: it sees the latest committed marks, not the transaction's first snapshot.
+        foreach ($drill->entries()->orderBy('id')->lockForUpdate()->get() as $old) {
             if ($old->source === RollCallEntry::SOURCE_MANUAL) {
                 $copy = $rollCall->entries()->create($old->only(['source', 'first_name', 'last_name', 'company', 'status']));
                 $copy->forceFill($old->only(['status_changed_at', 'status_changed_by_user_id']))->save();
@@ -124,6 +140,7 @@ class RollCalls
         $this->audit->record('roll_call.escalated', subject: $drill, site: $site, context: [
             'emergency_roll_call_id' => $rollCall->getKey(),
             'marks_kept' => $kept,
+            'drill_messages_cancelled' => $cancelled,
         ], actorUserId: $user->getKey());
 
         return $rollCall;
@@ -178,61 +195,80 @@ class RollCalls
         ));
     }
 
+    /**
+     * @throws RollCallEnded when the roll call ended meanwhile (e.g. a real emergency replaced the drill)
+     */
     public function addLate(RollCall $rollCall, int $visitId, int $visitorId, User $user): ?RollCallEntry
     {
-        $this->assertOpen($rollCall);
-        $person = collect($this->lateArrivals($rollCall))->first(fn (array $p): bool => $p['visit_id'] === $visitId && $p['visitor_id'] === $visitorId);
+        return DB::transaction(function () use ($rollCall, $visitId, $visitorId, $user): ?RollCallEntry {
+            $rollCall = $this->lockOpen($rollCall);
+            $person = collect($this->lateArrivals($rollCall))->first(fn (array $p): bool => $p['visit_id'] === $visitId && $p['visitor_id'] === $visitorId);
 
-        if ($person === null) {
-            return null;
-        }
+            if ($person === null) {
+                return null;
+            }
 
-        $entry = $this->addPerson($rollCall, $person, RollCallEntry::SOURCE_LATE);
-        $this->audit->record('roll_call.person_added', subject: $rollCall, site: $rollCall->site_id, context: ['entry_id' => $entry->getKey(), 'source' => 'late', 'visitor_id' => $visitorId], actorUserId: $user->getKey());
+            $entry = $this->addPerson($rollCall, $person, RollCallEntry::SOURCE_LATE);
+            $this->audit->record('roll_call.person_added', subject: $rollCall, site: $rollCall->site_id, context: ['entry_id' => $entry->getKey(), 'source' => 'late', 'visitor_id' => $visitorId], actorUserId: $user->getKey());
 
-        return $entry;
+            return $entry;
+        });
     }
 
     /**
      * Someone found on site who never signed in.
+     *
+     * @throws RollCallEnded when the roll call ended meanwhile
      */
     public function addManual(RollCall $rollCall, string $name, ?string $note, User $user): RollCallEntry
     {
-        $this->assertOpen($rollCall);
-        $name = trim($name);
+        return DB::transaction(function () use ($rollCall, $name, $note, $user): RollCallEntry {
+            $rollCall = $this->lockOpen($rollCall);
+            $name = trim($name);
 
-        $entry = $rollCall->entries()->create([
-            'source' => RollCallEntry::SOURCE_MANUAL,
-            'first_name' => mb_substr($name, 0, 191),
-            'company' => filled($note) ? mb_substr(trim((string) $note), 0, 191) : null,
-            'status' => RollCallEntry::ACCOUNTED,
-        ]);
-        $entry->forceFill(['status_changed_at' => now(), 'status_changed_by_user_id' => $user->getKey()])->save();
+            $entry = $rollCall->entries()->create([
+                'source' => RollCallEntry::SOURCE_MANUAL,
+                'first_name' => mb_substr($name, 0, 191),
+                'company' => filled($note) ? mb_substr(trim((string) $note), 0, 191) : null,
+                'status' => RollCallEntry::ACCOUNTED,
+            ]);
+            $entry->forceFill(['status_changed_at' => now(), 'status_changed_by_user_id' => $user->getKey()])->save();
 
-        $this->audit->record('roll_call.person_added', subject: $rollCall, site: $rollCall->site_id, context: ['entry_id' => $entry->getKey(), 'source' => 'manual'], actorUserId: $user->getKey());
+            $this->audit->record('roll_call.person_added', subject: $rollCall, site: $rollCall->site_id, context: ['entry_id' => $entry->getKey(), 'source' => 'manual'], actorUserId: $user->getKey());
 
-        return $entry;
+            return $entry;
+        });
     }
 
+    /**
+     * @throws RollCallEnded when the roll call ended meanwhile
+     */
     public function mark(RollCallEntry $entry, string $status, User $user): void
     {
-        $rollCall = $entry->rollCall;
-        $this->assertOpen($rollCall);
-
-        if (! in_array($status, RollCallEntry::STATUSES, true) || $entry->status === $status) {
+        if (! in_array($status, RollCallEntry::STATUSES, true)) {
             return;
         }
 
-        $from = $entry->status;
-        $entry->forceFill(['status' => $status, 'status_changed_at' => now(), 'status_changed_by_user_id' => $user->getKey()])->save();
+        DB::transaction(function () use ($entry, $status, $user): void {
+            $rollCall = $this->lockOpen($entry->rollCall);
+            // The status as it is now, not as the page loaded it.
+            $entry = $rollCall->entries()->whereKey($entry->getKey())->lockForUpdate()->firstOrFail();
 
-        $this->audit->record('roll_call.marked', subject: $rollCall, site: $rollCall->site_id, context: [
-            'entry_id' => $entry->getKey(),
-            'visitor_id' => $entry->visitor_id,
-            'person_type' => $entry->person_type,
-            'from' => $from,
-            'to' => $status,
-        ], actorUserId: $user->getKey());
+            if ($entry->status === $status) {
+                return;
+            }
+
+            $from = $entry->status;
+            $entry->forceFill(['status' => $status, 'status_changed_at' => now(), 'status_changed_by_user_id' => $user->getKey()])->save();
+
+            $this->audit->record('roll_call.marked', subject: $rollCall, site: $rollCall->site_id, context: [
+                'entry_id' => $entry->getKey(),
+                'visitor_id' => $entry->visitor_id,
+                'person_type' => $entry->person_type,
+                'from' => $from,
+                'to' => $status,
+            ], actorUserId: $user->getKey());
+        });
     }
 
     public function end(RollCall $rollCall, User $user): void
@@ -356,10 +392,21 @@ class RollCalls
         return ['students' => $types[RollCallEntry::TYPE_STUDENT] ?? 0, 'staff' => $types[RollCallEntry::TYPE_STAFF] ?? 0];
     }
 
-    private function assertOpen(RollCall $rollCall): void
+    /**
+     * Call inside a transaction. Locks the roll call row and re-reads it, so a change waits for an
+     * escalation or end() in progress and is refused once the roll call has ended, instead of
+     * landing on a drill whose marks were already copied (issue #15.1). A warden's correction from
+     * "accounted" back to "unaccounted" therefore either reaches the emergency or is refused with
+     * a message; it is never silently lost.
+     */
+    private function lockOpen(RollCall $rollCall): RollCall
     {
-        if (! $rollCall->isOpen()) {
-            throw new InvalidArgumentException('This roll call has ended.');
+        $locked = RollCall::query()->whereKey($rollCall->getKey())->lockForUpdate()->firstOrFail();
+
+        if (! $locked->isOpen()) {
+            throw new RollCallEnded;
         }
+
+        return $locked;
     }
 }

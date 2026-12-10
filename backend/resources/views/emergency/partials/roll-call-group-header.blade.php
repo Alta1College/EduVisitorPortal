@@ -13,6 +13,9 @@
     <div class="mt-2 grid gap-1">
         @include('emergency.partials.roll-call-sources')
     </div>
+    @if ($changeRefused)
+        <div role="alert" class="alert alert-warning mt-3" data-test="change-refused">{{ __('Diese Anwesenheitskontrolle wurde gerade beendet. Die letzte Änderung wurde nicht gespeichert: bitte in der laufenden Anwesenheitskontrolle erfassen.') }}</div>
+    @endif
     @if ($openNow)
         <a href="{{ route('reception.roll-calls.groups', $openNow) }}" class="btn btn-error btn-lg mt-3 w-full sm:w-auto" data-test="open-now">{{ __('Laufende Anwesenheitskontrolle öffnen') }}</a>
     @endif

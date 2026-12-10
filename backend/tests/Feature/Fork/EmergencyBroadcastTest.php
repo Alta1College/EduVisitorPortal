@@ -9,6 +9,7 @@
 namespace Tests\Feature\Fork;
 
 use App\Audit\AuditEvent;
+use App\Emergency\Broadcast\BroadcastRun;
 use App\Emergency\Broadcast\EmergencyBroadcast;
 use App\Emergency\Broadcast\EmergencyBroadcastMail;
 use App\Emergency\Broadcast\EmergencyNotification;
@@ -249,12 +250,12 @@ class EmergencyBroadcastTest extends TestCase
         $rollCall = $this->start(RollCall::KIND_EMERGENCY);
 
         // First try: the provider is down. The text stays pending (shown as "sending"), not failed.
-        $this->assertTrue(app(EmergencyBroadcast::class)->send($rollCall->id));
+        $this->assertSame(BroadcastRun::Retry, app(EmergencyBroadcast::class)->send($rollCall->id));
         $this->assertSame(['pending', 'HTTP_503'], [$this->smsRow($ada)->status, $this->smsRow($ada)->error_code]);
         $this->assertSame(1, AuditEvent::query()->where('action', 'roll_call.broadcast')->sole()->context['sms_retrying']);
 
         // Next try: it goes.
-        $this->assertFalse(app(EmergencyBroadcast::class)->send($rollCall->id));
+        $this->assertSame(BroadcastRun::Done, app(EmergencyBroadcast::class)->send($rollCall->id));
         $this->assertSame(['accepted', null], [$this->smsRow($ada)->status, $this->smsRow($ada)->error_code]);
         Http::assertSentCount(2);
     }
@@ -341,7 +342,7 @@ class EmergencyBroadcastTest extends TestCase
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request): bool => collect($request->data()['messages'])->pluck('to')->sort()->values()->all() === ['+61412345678', '+61491578888', '+61498765432']
             && str_starts_with($request->data()['messages'][0]['body'], 'EMERGENCY'));
-        $this->assertSame(['emergency_roll_call_id' => $emergency->id, 'marks_kept' => 2],
+        $this->assertSame(['emergency_roll_call_id' => $emergency->id, 'marks_kept' => 2, 'drill_messages_cancelled' => 0],
             AuditEvent::query()->where('action', 'roll_call.escalated')->sole()->context);
 
         // Pressing again (another warden) opens the same emergency and sends nothing more.

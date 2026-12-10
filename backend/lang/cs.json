@@ -1426,5 +1426,9 @@
     "Notfall-SMS und -E-Mail an alle auf dem Gelände, mit Zustellstatus in der Anwesenheitskontrolle.": "Nouzová SMS a e-mail všem v areálu, se stavem doručení v kontrole přítomnosti.",
     "Gedruckte Listen bei Strom- oder Netzausfall und ein Bericht über jede Anwesenheitskontrolle.": "Tištěné seznamy pro výpadek proudu nebo sítě a zpráva o každé kontrole přítomnosti.",
     "Unterstützt die Notfall- und Evakuierungsverfahren der Schule, ersetzt sie aber nicht. Übungen sind die Gelegenheit, den Ablauf mit allen Beteiligten zu testen.": "Podporuje nouzové a evakuační postupy školy, ale nenahrazuje je. Cvičení jsou příležitostí vyzkoušet postup se všemi zúčastněnými.",
-    "Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.": "Visačku se pro tuto tiskárnu nepodařilo připravit."
+    "Der Ausweis konnte für diesen Drucker nicht aufbereitet werden.": "Visačku se pro tuto tiskárnu nepodařilo připravit.",
+    "Diese Anwesenheitskontrolle wurde gerade beendet. Die letzte Änderung wurde nicht gespeichert: bitte in der laufenden Anwesenheitskontrolle erfassen.": "Tato kontrola přítomnosti byla právě ukončena. Poslední změna nebyla uložena: zaznamenejte ji prosím v probíhající kontrole přítomnosti.",
+    "Keine Notfallnachrichten gesendet: niemand auf der Liste hat eine Handynummer oder E-Mail-Adresse. Nur Besucher erhalten Nachrichten.": "Nouzové zprávy nebyly odeslány: nikdo na seznamu nemá mobilní číslo ani e-mailovou adresu. Zprávy dostávají pouze návštěvníci.",
+    ":count Nachricht nicht gesendet, weil die Anwesenheitskontrolle beendet wurde|:count Nachrichten nicht gesendet, weil die Anwesenheitskontrolle beendet wurde": ":count zpráva nebyla odeslána, protože kontrola přítomnosti skončila|:count zprávy nebyly odeslány, protože kontrola přítomnosti skončila|:count zpráv nebylo odesláno, protože kontrola přítomnosti skončila",
+    "SMS nicht gesendet": "SMS neodeslána"
 }

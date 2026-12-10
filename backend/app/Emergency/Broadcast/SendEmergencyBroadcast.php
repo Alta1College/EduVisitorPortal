@@ -40,22 +40,28 @@ class SendEmergencyBroadcast implements ShouldQueue
 
     public function handle(EmergencyBroadcast $broadcast): void
     {
-        if (! $broadcast->send($this->rollCallId)) {
+        $run = $broadcast->send($this->rollCallId);
+
+        if ($run === BroadcastRun::Done) {
             return;
         }
 
-        // Some texts hit a temporary problem and are still pending: try again shortly, or give up
-        // on them (shown as failed on the board) after the last try.
+        // Some texts hit a temporary problem and are still pending, or another worker held the
+        // send lock (issue #15.5): try again shortly. The sync queue (no worker) cannot come back
+        // later, so it gives up at once.
         $attempt = $this->attempts();
 
-        // The sync queue (no worker) cannot come back later, so it gives up at once.
         if ($this->job !== null && ! $this->job instanceof SyncJob && $attempt < $this->tries) {
             $this->release($this->backoff[$attempt - 1] ?? 60);
 
             return;
         }
 
-        $this->failPendingSms();
+        // Out of tries: texts still pending are shown as failed. Not while another worker holds
+        // the lock: it is still sending them, and its outcome counts.
+        if ($run === BroadcastRun::Retry) {
+            $this->failPendingSms();
+        }
     }
 
     public function failed(Throwable $exception): void
